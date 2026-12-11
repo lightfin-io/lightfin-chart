@@ -75,7 +75,7 @@ const perf = [
 ]
 
 const install = `npm i @lightfin/core`
-const site = Astro.site ?? new URL('https://lightfin.io')
+const site = Astro.site ?? new URL('https://chart.lightfin.io')
 const pageUrl = new URL('/', site).href
 const ogImage = new URL('/og.png', site).href
 const title = 'Lightfin — a small, fast web charting library'
@@ -106,6 +106,7 @@ chart.addCandlestickSeries().setData(bars)`
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={pageUrl} />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />

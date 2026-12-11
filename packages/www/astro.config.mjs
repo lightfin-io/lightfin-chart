@@ -3,7 +3,7 @@ import react from '@astrojs/react'
 import starlight from '@astrojs/starlight'
 import { defineConfig } from 'astro/config'
 
-const site = 'https://lightfin.io'
+const site = 'https://chart.lightfin.io'
 const ogImage = new URL('/og.png', site).href
 const ogAlt =
   'Lightfin wordmark beside a candlestick chart. Financial charts, without the weight.'

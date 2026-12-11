@@ -4,7 +4,7 @@
   "description": "A powerful, lightweight, dependency-free financial charting library for the web.",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://lightfin.io",
+  "homepage": "https://chart.lightfin.io",
   "publishConfig": {
     "access": "public"
   },

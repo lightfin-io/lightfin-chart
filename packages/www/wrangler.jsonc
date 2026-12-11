@@ -21,7 +21,6 @@
     "not_found_handling": "404-page",
   },
   "routes": [
-    { "pattern": "lightfin.io", "custom_domain": true },
-    { "pattern": "www.lightfin.io", "custom_domain": true },
+    { "pattern": "chart.lightfin.io", "custom_domain": true },
   ],
 }

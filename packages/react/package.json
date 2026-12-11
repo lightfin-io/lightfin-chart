@@ -4,7 +4,7 @@
   "description": "React bindings for @lightfin/core: <LightfinChart> plus hooks.",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://lightfin.io",
+  "homepage": "https://chart.lightfin.io",
   "publishConfig": {
     "access": "public"
   },
