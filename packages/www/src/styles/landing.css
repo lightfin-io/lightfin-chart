@@ -78,6 +78,7 @@ main,
 .nav__links {
   font-size: 0.9375rem;
   font-weight: 550;
+  white-space: nowrap;
 }
 .nav__github {
   gap: 0.45rem;
@@ -456,6 +457,19 @@ main,
   }
   .perf__grid {
     gap: 1.5rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .nav {
+    flex-wrap: wrap;
+    row-gap: 0.75rem;
+  }
+  .nav__links {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
   }
 }
 
