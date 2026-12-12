@@ -10,7 +10,7 @@ trading UI. Drawings and interactive chart settings use browser storage by
 default. Hosts can supply their own storage adapters. `onOrderIntent` reports
 price and coordinates so the host can open its own order form.
 
-Part of the [Lightfin monorepo](https://github.com/dominictobias/lightfin-chart/).
+Part of the [Lightfin monorepo](https://github.com/lightfin-io/lightfin-chart/).
 
 ## Install
 
@@ -99,7 +99,7 @@ else is opt-in:
 ## Development
 
 From the monorepo root (see the
-[root README](https://github.com/dominictobias/lightfin-chart/)):
+[root README](https://github.com/lightfin-io/lightfin-chart/)):
 
 ```sh
 bun run dev                      # this package's /demo playground

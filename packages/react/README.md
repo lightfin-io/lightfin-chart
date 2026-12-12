@@ -1,7 +1,7 @@
 # @lightfin/react
 
 React bindings for
-[@lightfin/core](https://github.com/dominictobias/lightfin-chart/tree/main/packages/core):
+[@lightfin/core](https://github.com/lightfin-io/lightfin-chart/tree/main/packages/core):
 `<LightfinChart>` owns the
 chart's lifecycle, `useChartEffect` wires features onto it imperatively, and
 `useChart` reads the instance from context. A thin wrapper — the chart engine
@@ -72,7 +72,7 @@ price and coordinates.
 ## Development
 
 From the monorepo root (see the
-[root README](https://github.com/dominictobias/lightfin-chart/)):
+[root README](https://github.com/lightfin-io/lightfin-chart/)):
 
 ```sh
 bun run --filter @lightfin/react test

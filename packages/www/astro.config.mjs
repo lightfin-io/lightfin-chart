@@ -35,7 +35,7 @@ export default defineConfig({
         {
           icon: 'github',
           label: 'GitHub',
-          href: 'https://github.com/dominictobias/lightfin-chart',
+          href: 'https://github.com/lightfin-io/lightfin-chart',
         },
       ],
       customCss: ['./src/styles/docs.css'],
