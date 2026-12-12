@@ -64,6 +64,11 @@
   mask: url('../assets/logo.svg') center / contain no-repeat;
   print-color-adjust: exact;
 }
+.site-title .site-title__edition {
+  color: var(--sl-color-gray-2);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
 
 /* Keep the theme-variable table's first column (the property names) on one line
    so it widens to fit instead of wrapping `indicatorPalette` & friends. */

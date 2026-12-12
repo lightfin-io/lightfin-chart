@@ -13,6 +13,8 @@ const ogAlt =
 // its slugs carry the `docs/` prefix, leaving the root free for marketing.
 export default defineConfig({
   site,
+  // Keep Starlight's native Markdown parser resolvable from its installed package.
+  vite: { build: { rollupOptions: { external: [/^satteri(?:\/|$)/] } } },
   integrations: [
     react(),
     starlight({
@@ -37,6 +39,7 @@ export default defineConfig({
         },
       ],
       customCss: ['./src/styles/docs.css'],
+      components: { SiteTitle: './src/components/SiteTitle.astro' },
       sidebar: [
         {
           label: 'Start here',
@@ -45,8 +48,8 @@ export default defineConfig({
             { label: 'Installation', slug: 'docs/installation' },
           ],
         },
-        { label: 'Guides', autogenerate: { directory: 'docs/guides' } },
-        { label: 'Reference', autogenerate: { directory: 'docs/api' } },
+        { label: 'Guides', items: [{ autogenerate: { directory: 'docs/guides' } }] },
+        { label: 'Reference', items: [{ autogenerate: { directory: 'docs/api' } }] },
       ],
     }),
   ],
