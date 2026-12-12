@@ -81,9 +81,18 @@ main,
   white-space: nowrap;
 }
 .nav__github {
-  gap: 0.45rem;
-  padding-left: 1.5rem;
-  border-left: 1px solid var(--rule);
+  line-height: 0;
+}
+.nav__product {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-right: 1.5rem;
+  border-right: 1px solid var(--rule);
+}
+.nav__product svg {
+  width: 0.55rem;
+  height: 0.55rem;
 }
 .nav__links a:hover,
 .footer a:hover {
@@ -417,9 +426,8 @@ main,
 }
 
 @media (max-width: 42rem) {
-  .nav__github {
-    padding: 0;
-    border: 0;
+  .nav__product {
+    padding-right: 0.75rem;
   }
   .hero {
     display: block;
@@ -474,10 +482,6 @@ main,
 }
 
 @media (max-width: 24rem) {
-  .nav__github {
-    font-size: 0;
-    gap: 0;
-  }
   .footer {
     flex-wrap: wrap;
   }
