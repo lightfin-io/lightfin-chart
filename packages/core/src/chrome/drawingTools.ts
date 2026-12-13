@@ -87,9 +87,17 @@ const TOOL_GROUPS = [
   {
     label: 'Patterns',
     items: [
+      item('xabcd', 'xabcd', 'XABCD pattern'),
+      item('cypher', 'cypher', 'Cypher pattern'),
+      item('headAndShoulders', 'headAndShoulders', 'Head and Shoulders'),
+      item('abcd', 'abcd', 'ABCD pattern'),
+      item('trianglePattern', 'trianglePattern', 'Triangle pattern'),
+      item('threeDrives', 'threeDrives', 'Three drives pattern'),
       item('elliottImpulse', 'elliottImpulse', 'Elliott Impulse'),
       item('elliottCorrection', 'elliottCorrection', 'Elliott Correction'),
-      item('headAndShoulders', 'headAndShoulders', 'Head and Shoulders'),
+      item('elliottTriangle', 'elliottTriangle', 'Elliott Triangle'),
+      item('elliottDoubleCombo', 'elliottDoubleCombo', 'Elliott Double Combo'),
+      item('elliottTripleCombo', 'elliottTripleCombo', 'Elliott Triple Combo'),
     ],
   },
   {

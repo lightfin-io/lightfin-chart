@@ -71,10 +71,21 @@ freehand stroke sampled along a drag. Markers take a `shape` —
 - `elliottImpulse` and `elliottCorrection` take the start of the sequence
   followed by each wave endpoint. The endpoints are labelled 1–5 and A–C,
   respectively. [Elliott Wave reference](https://www.elliottwave.com/free/introduction-to-the-wave-principle/)
+- `elliottTriangle`, `elliottDoubleCombo`, and `elliottTripleCombo` take the
+  start followed by each wave endpoint, labelled A–E, W–X–Y, and W–X–Y–X–Z.
 - `headAndShoulders` takes the left shoulder, first reaction, head, second
   reaction, and right shoulder. The two reactions define the dashed neckline.
   Place the head and shoulders below the reactions for the inverse pattern.
   [Head and Shoulders reference](https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr4.pdf)
+- `xabcd` and `cypher` take X, A, B, C, and D and fill the X–A–B and B–C–D
+  triangles. Dashed guides show each leg's price move as a ratio of an earlier
+  leg: AB/XA, BC/AB, CD/BC, and AD/XA for XABCD; AB/XA, XC/XA, and CD/XC for
+  the cypher. `abcd` shows BC/AB and CD/BC.
+- `trianglePattern` takes four alternating swings and fills between the A–C
+  and B–D trend lines.
+- `threeDrives` takes the start, drive 1, retracement A, drive 2, retracement
+  B, and drive 3. Each later drive is shown as a ratio of the retracement
+  before it.
 
 ## `Annotations`
 

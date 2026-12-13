@@ -36,8 +36,20 @@ import type { UTCTimestamp } from '../data/types'
  *   - `gannFan` [2] — rays from the first point, with the second defining the 1×1 slope.
  *   - `elliottImpulse` [6] — the start and five wave endpoints, labelled 1–5.
  *   - `elliottCorrection` [4] — the start and three wave endpoints, labelled A–C.
+ *   - `elliottTriangle` [6] — the start and five wave endpoints, labelled A–E.
+ *   - `elliottDoubleCombo` [4] / `elliottTripleCombo` [6] — the start and
+ *     each wave endpoint, labelled W–X–Y / W–X–Y–X–Z.
  *   - `headAndShoulders` [5] — left shoulder, first reaction, head, second
  *     reaction, and right shoulder. The reactions define the neckline.
+ *   - `xabcd` [5] / `cypher` [5] — harmonic patterns through X, A, B, C, and
+ *     D, filled X–A–B and B–C–D, with the legs' ratios: AB/XA, BC/AB, CD/BC,
+ *     and AD/XA for XABCD; AB/XA, XC/XA, and CD/XC for the cypher.
+ *   - `abcd` [4] — A, B, C, and D, with BC/AB and CD/BC.
+ *   - `trianglePattern` [4] — A, B, C, and D, filled between the A–C and
+ *     B–D trend lines.
+ *   - `threeDrives` [6] — the start, then drive 1, retracement A, drive 2,
+ *     retracement B, and drive 3, with each later drive over the
+ *     retracement before it.
  *
  * Shapes:
  *   - `rectangle` [2] / `ellipse` [2] — filled, between opposite corners.
@@ -76,7 +88,15 @@ export type AnnotationType =
   | 'gannFan'
   | 'elliottImpulse'
   | 'elliottCorrection'
+  | 'elliottTriangle'
+  | 'elliottDoubleCombo'
+  | 'elliottTripleCombo'
   | 'headAndShoulders'
+  | 'xabcd'
+  | 'cypher'
+  | 'abcd'
+  | 'trianglePattern'
+  | 'threeDrives'
   | 'rectangle'
   | 'ellipse'
   | 'triangle'

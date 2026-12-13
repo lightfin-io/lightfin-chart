@@ -76,6 +76,94 @@ const patterns = [
       [0.7, 0.63],
     ],
   },
+  {
+    title: 'XABCD pattern',
+    type: 'xabcd',
+    anchors: [
+      [0.15, 0.7],
+      [0.3, 0.35],
+      [0.42, 0.55],
+      [0.55, 0.4],
+      [0.7, 0.65],
+    ],
+  },
+  {
+    title: 'Cypher pattern',
+    type: 'cypher',
+    anchors: [
+      [0.15, 0.7],
+      [0.28, 0.45],
+      [0.38, 0.6],
+      [0.52, 0.3],
+      [0.68, 0.62],
+    ],
+  },
+  {
+    title: 'ABCD pattern',
+    type: 'abcd',
+    anchors: [
+      [0.2, 0.7],
+      [0.35, 0.4],
+      [0.48, 0.55],
+      [0.65, 0.3],
+    ],
+  },
+  {
+    title: 'Triangle pattern',
+    type: 'trianglePattern',
+    anchors: [
+      [0.3, 0.38],
+      [0.4, 0.7],
+      [0.5, 0.42],
+      [0.6, 0.6],
+    ],
+  },
+  {
+    title: 'Three drives pattern',
+    type: 'threeDrives',
+    anchors: [
+      [0.15, 0.75],
+      [0.27, 0.55],
+      [0.35, 0.62],
+      [0.47, 0.42],
+      [0.55, 0.5],
+      [0.68, 0.3],
+    ],
+  },
+  {
+    title: 'Elliott Triangle',
+    type: 'elliottTriangle',
+    anchors: [
+      [0.3, 0.38],
+      [0.38, 0.7],
+      [0.46, 0.42],
+      [0.54, 0.62],
+      [0.61, 0.47],
+      [0.68, 0.55],
+    ],
+  },
+  {
+    title: 'Elliott Double Combo',
+    type: 'elliottDoubleCombo',
+    anchors: [
+      [0.3, 0.38],
+      [0.42, 0.55],
+      [0.52, 0.45],
+      [0.68, 0.7],
+    ],
+  },
+  {
+    title: 'Elliott Triple Combo',
+    type: 'elliottTripleCombo',
+    anchors: [
+      [0.3, 0.38],
+      [0.38, 0.5],
+      [0.46, 0.42],
+      [0.55, 0.6],
+      [0.62, 0.52],
+      [0.72, 0.72],
+    ],
+  },
 ] as const
 
 for (const { title, type, anchors } of patterns) {
@@ -92,7 +180,7 @@ for (const { title, type, anchors } of patterns) {
     const drawings = () => page.evaluate(() => window.drawings.toJSON())
 
     await page.getByRole('button', { name: 'More patterns' }).click()
-    await page.getByRole('menuitem', { name: title }).click()
+    await page.getByRole('menuitem', { name: title, exact: true }).click()
     for (const point of anchors.slice(0, -1))
       await page.mouse.click(...at(point))
     expect(await drawings()).toEqual([])

@@ -245,9 +245,37 @@ export const ICONS = {
   elliottCorrection: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="m2 3 5 8 4-4 5 8"/>
   </svg>`,
+  elliottTriangle: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m1.5 3 3 12 3-9 3 7 3-5 3 3"/>
+  </svg>`,
+  elliottDoubleCombo: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m1.5 3 3.5 5 2-2 3 5 2.5-2 4 7"/>
+  </svg>`,
+  elliottTripleCombo: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m1.5 3 2.5 4 1.5-1.5 2 4 2-2 2 4 1.5-1.5 3 6"/>
+  </svg>`,
   headAndShoulders: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="m1.5 12 2-5L6 12l3-9 3 9 2.5-5 2 5"/>
     <path d="M6 12h6" stroke-dasharray="1.5 2"/>
+  </svg>`,
+  xabcd: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 14 5.5 4 9 10.5 12 6l4 9"/>
+    <path d="M2 14l7-3.5 7 4.5" stroke-dasharray="1.5 2"/>
+  </svg>`,
+  cypher: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 13 5 7l3 3 4-7 4 10"/>
+    <path d="M2 13 12 3" stroke-dasharray="1.5 2"/>
+  </svg>`,
+  abcd: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 14 7 5l3 5 6-8"/>
+    <path d="m2 14 8-4M7 5l9-3" stroke-dasharray="1.5 2"/>
+  </svg>`,
+  trianglePattern: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m2 4 4 10 4-7 4 5"/>
+    <path d="m2 4 12 4.5M6 14l8-2" stroke-dasharray="1.5 2"/>
+  </svg>`,
+  threeDrives: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m1.5 15 3-5 2 2 3.5-6 2 2 4.5-6"/>
   </svg>`,
   ellipse: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <ellipse cx="9" cy="9" rx="6.75" ry="4.75"/>

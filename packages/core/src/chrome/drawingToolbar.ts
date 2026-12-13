@@ -46,6 +46,7 @@ const LINE: Controls = {
 }
 const SHAPE: Controls = { ...LINE, fill: 'Fill color' }
 const LABELLED_LINE: Controls = { ...LINE, font: 'always' }
+const LABELLED_SHAPE: Controls = { ...SHAPE, font: 'always' }
 const POSITION: Controls = {
   color: 'Line color',
   lineStyle: true,
@@ -69,7 +70,15 @@ const CONTROLS: Record<AnnotationType, Controls> = {
   gannFan: LABELLED_LINE,
   elliottImpulse: LABELLED_LINE,
   elliottCorrection: LABELLED_LINE,
+  elliottTriangle: LABELLED_LINE,
+  elliottDoubleCombo: LABELLED_LINE,
+  elliottTripleCombo: LABELLED_LINE,
   headAndShoulders: LABELLED_LINE,
+  xabcd: LABELLED_SHAPE,
+  cypher: LABELLED_SHAPE,
+  abcd: LABELLED_LINE,
+  trianglePattern: LABELLED_SHAPE,
+  threeDrives: LABELLED_LINE,
   rectangle: SHAPE,
   ellipse: SHAPE,
   triangle: SHAPE,

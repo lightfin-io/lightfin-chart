@@ -15,12 +15,12 @@
     "name": "annotations",
     "path": "dist/annotations.js",
     "import": "{ createAnnotations }",
-    "limit": "13.5 kB"
+    "limit": "15 kB"
   },
   {
     "name": "annotations schema (for AI tools)",
     "path": "dist/annotations/schema.js",
-    "limit": "1.9 kB"
+    "limit": "2.3 kB"
   },
   {
     "name": "price lines",

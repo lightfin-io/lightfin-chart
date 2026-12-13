@@ -1224,6 +1224,44 @@ describe('tool hit-testing', () => {
     expect([inside(150, 150), inside(150, 100)]).toEqual([true, true])
   })
 
+  it('labels harmonic leg ratios once their points are placed, and grabs the fills', () => {
+    const { ctx, fillText } = canvas()
+    const env = {
+      pane: { left: 0, top: 0, width: 500, height: 300 },
+      dpr: 1,
+      theme: DEFAULT_THEME,
+      barWidth: 10,
+      formatPrice: String,
+    }
+    const prices = [100, 200, 138.2, 180, 120]
+    const r = resolved(
+      'xabcd',
+      prices.map((price, i) => ({ x: i * 50, y: 300 - price })),
+    )
+    r.ann.points = prices.map((price, i) => ({ time: i * 60, price }))
+    const texts = () => fillText.mock.calls.map(([text]) => text)
+
+    drawAnnotation(ctx, r, { ...env, previewPoints: 3 })
+    expect(texts()).toEqual(['0.618', 'X', 'A', 'B'])
+    fillText.mockClear()
+    drawAnnotation(ctx, r, env)
+    expect(texts()).toEqual([
+      '0.618',
+      '0.676',
+      '1.435',
+      '0.800',
+      'X',
+      'A',
+      'B',
+      'C',
+      'D',
+    ])
+
+    // Inside X–A–B, away from its lines.
+    expect(hitAnnotation(r, { x: 50, y: 150 })).toBe(true)
+    expect(hitAnnotation(r, { x: 25, y: 250 })).toBe(false)
+  })
+
   it('grabs a horizontal ray only from its point rightwards', () => {
     const r = resolved('hray', [{ x: 100, y: 50 }])
     expect(TOOLS.hray.hit(r, { x: 400, y: 52 })).toBe(true)

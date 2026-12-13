@@ -61,7 +61,15 @@ export const annotationSchema = {
         'gannFan',
         'elliottImpulse',
         'elliottCorrection',
+        'elliottTriangle',
+        'elliottDoubleCombo',
+        'elliottTripleCombo',
         'headAndShoulders',
+        'xabcd',
+        'cypher',
+        'abcd',
+        'trianglePattern',
+        'threeDrives',
         'rectangle',
         'ellipse',
         'triangle',
@@ -92,7 +100,11 @@ export const annotationSchema = {
         'gannFan [2]: rays from the pivot (1), with the 1×1 ray through point 2. ' +
         'elliottImpulse [6]: start and five wave endpoints, labelled 1–5. ' +
         'elliottCorrection [4]: start and three wave endpoints, labelled A–C. ' +
+        'elliottTriangle [6]: start and A–E. elliottDoubleCombo [4]: start and W, X, Y. elliottTripleCombo [6]: start and W, X, Y, X, Z. ' +
         'headAndShoulders [5]: left shoulder, first reaction, head, second reaction, right shoulder; works inverted too. ' +
+        'xabcd, cypher [5]: harmonic swings X, A, B, C, D with leg ratios. abcd [4]: swings A–D with leg ratios. ' +
+        'trianglePattern [4]: alternating swings A–D between converging trend lines. ' +
+        'threeDrives [6]: start, drive 1, retracement A, drive 2, retracement B, drive 3. ' +
         'rectangle, ellipse [2]: shaded zones between opposite corners. triangle [3]. brush [2+]: a freehand stroke. ' +
         'text [1]: a label. callout [2]: a labelled box (2) pointing at a bar (1). priceLabel [1]: a bubble with the price. ' +
         'marker [1]: an arrow, dot, or flag at a bar (signals). ' +
