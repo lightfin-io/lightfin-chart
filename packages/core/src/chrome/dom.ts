@@ -207,9 +207,30 @@ export const ICONS = {
     <circle cx="5" cy="12" r=".6" fill="currentColor"/>
     <circle cx="12" cy="8" r=".6" fill="currentColor"/>
   </svg>`,
+  flatTopBottom: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 3.5l14 7M2 14.5h14"/>
+  </svg>`,
+  disjointChannel: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 4.5l14 2.5M2 15l14-5"/>
+  </svg>`,
   pitchfork: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M4 9h12.5M8 4.5h8.5M8 13.5h8.5M8 4.5v9"/>
     <circle cx="2.75" cy="9" r="1.25"/>
+  </svg>`,
+  schiffPitchfork: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M5.5 9h11M8 4.5h8.5M8 13.5h8.5M8 4.5v9"/>
+    <path d="M4.25 10.5v4" stroke-dasharray="1.5 2"/>
+    <circle cx="4.25" cy="9" r="1.25"/>
+  </svg>`,
+  modifiedSchiffPitchfork: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6.25 9h10.25M8 4.5h8.5M8 13.5h8.5M8 4.5v9"/>
+    <path d="M4.3 10.1 2 14.5" stroke-dasharray="1.5 2"/>
+    <circle cx="5" cy="9" r="1.25"/>
+  </svg>`,
+  insidePitchfork: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M7.25 9h9.25M10 5.5h6.5M10 12.5h6.5M10 5.5v7"/>
+    <path d="M2 15l3.1-4.9" stroke-dasharray="1.5 2"/>
+    <circle cx="6" cy="9" r="1.25"/>
   </svg>`,
   fibExtension: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M8.5 3.5H16M8.5 7H16M8.5 10.5H16M8.5 14.5H16"/>

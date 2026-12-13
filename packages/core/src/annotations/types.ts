@@ -16,8 +16,14 @@ import type { UTCTimestamp } from '../data/types'
  * Channels:
  *   - `channel` [3] — a parallel channel: a line through the first two
  *     points and its parallel through the third.
+ *   - `flatTopBottom` [3] — a line through the first two points and a
+ *     horizontal line over the same bars at the third point's price.
+ *   - `disjointChannel` [4] — two independent borders, through the first two
+ *     points and the last two. Placing one takes three clicks: the fourth
+ *     point copies the first border from the third.
  *   - `pitchfork` [3] — Andrews' pitchfork: a median line from the first
  *     point through the middle of the other two, with parallels through them.
+ *     `style.pitchfork` picks a Schiff, modified Schiff, or inside variant.
  *   - `regression` [2] — a linear regression of the closes between two
  *     times, with ±2 standard deviation bands (the points' prices are unused).
  *
@@ -61,6 +67,8 @@ export type AnnotationType =
   | 'hray'
   | 'crossline'
   | 'channel'
+  | 'flatTopBottom'
+  | 'disjointChannel'
   | 'pitchfork'
   | 'regression'
   | 'fib'
@@ -103,6 +111,14 @@ export type LineStyle = 'solid' | 'dashed' | 'dotted'
 /** Which ends of a line: `start` is at its first point, `end` at its second. */
 export type LineEnds = 'none' | 'start' | 'end' | 'both'
 
+/**
+ * Where a pitchfork's median line starts, from pivot A and reactions B and C:
+ * `original` at A, `schiff` at A's time halfway to B's price, `modifiedSchiff`
+ * halfway between A and B. Those three run through the middle of B and C;
+ * `inside` starts halfway between A and B and runs through C.
+ */
+export type PitchforkStyle = 'original' | 'schiff' | 'modifiedSchiff' | 'inside'
+
 export interface AnnotationStyle {
   /**
    * Line color (text: the text color; callout and price label: the box).
@@ -123,12 +139,14 @@ export interface AnnotationStyle {
   italic?: boolean
   /** Caption/label color. Default: the line color (callout and price label: white). */
   textColor?: string
-  /** Trend line, trend angle, and channel: run past these ends to the pane's edge. Default none. */
+  /** Trend line, trend angle, and channels: run past these ends to the pane's edge. Default none. */
   extend?: LineEnds
   /** Trend line and trend angle: arrowheads on these ends. Default none. */
   arrow?: LineEnds
   /** Trend line: show the price change, bar count, and elapsed time. Default false. */
   showStats?: boolean
+  /** Pitchfork: where its median line starts. Default original. */
+  pitchfork?: PitchforkStyle
 }
 
 /**

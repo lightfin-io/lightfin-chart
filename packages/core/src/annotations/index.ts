@@ -42,6 +42,7 @@ export type {
   LineEnds,
   LineStyle,
   MarkerShape,
+  PitchforkStyle,
   ToolPreset,
 } from './types'
 

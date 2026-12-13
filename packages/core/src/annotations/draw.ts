@@ -62,6 +62,12 @@ export interface ToolSpec {
    * or more, recorded along a drag.
    */
   points: number
+  /**
+   * Points placed by the pointer, when fewer than {@link points}: `derive`
+   * maps them (CSS px) to the rest, once only the last click is left.
+   */
+  clicks?: number
+  derive?(px: readonly Px[]): Px[]
   freehand?: true
   /**
    * Place every point from one click (CSS px), e.g. a position's default
@@ -239,6 +245,8 @@ const THIN = new Set<AnnotationType>([
   'fibExtension',
   'gannFan',
   'channel',
+  'flatTopBottom',
+  'disjointChannel',
   'pitchfork',
   'regression',
   'callout',
@@ -254,6 +262,8 @@ const FILLED = new Set<AnnotationType>([
   'ellipse',
   'triangle',
   'channel',
+  'flatTopBottom',
+  'disjointChannel',
   'pitchfork',
   'regression',
   'measure',
@@ -319,6 +329,8 @@ export function effectiveStyle(
   }
   if (r.fill) out.fillColor = withAlpha(r.fill, r.fillAlpha)
   if (ann.type === 'trendline') out.showStats = !!ann.style.showStats
+  if (ann.type === 'pitchfork')
+    out.pitchfork = ann.style.pitchfork ?? 'original'
   return out
 }
 

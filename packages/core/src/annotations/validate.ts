@@ -5,6 +5,12 @@ import type { AnnotationType } from './types'
 export const MARKER_SHAPES = ['arrowUp', 'arrowDown', 'circle', 'flag'] as const
 export const LINE_STYLES = ['solid', 'dashed', 'dotted'] as const
 export const LINE_ENDS = ['none', 'start', 'end', 'both'] as const
+export const PITCHFORK_STYLES = [
+  'original',
+  'schiff',
+  'modifiedSchiff',
+  'inside',
+] as const
 
 const FIELDS = [
   'id',
@@ -31,6 +37,7 @@ const STYLE_FIELDS = [
   'extend',
   'arrow',
   'showStats',
+  'pitchfork',
 ]
 // Unix seconds stay below this until the year 5138; larger is milliseconds.
 const MAX_SECONDS = 1e11
@@ -178,6 +185,12 @@ function validateStyle(style: Record<string, unknown>): string[] {
     if (style[key] !== undefined && !includes(LINE_ENDS, style[key])) {
       errors.push(`style.${key} must be one of ${list(LINE_ENDS)}`)
     }
+  }
+  if (
+    style.pitchfork !== undefined &&
+    !includes(PITCHFORK_STYLES, style.pitchfork)
+  ) {
+    errors.push(`style.pitchfork must be one of ${list(PITCHFORK_STYLES)}`)
   }
   return errors
 }

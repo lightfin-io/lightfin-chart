@@ -8,19 +8,19 @@
   {
     "name": "chrome",
     "passed": true,
-    "size": 32638,
+    "size": 32957,
     "sizeLimit": 35900
   },
   {
     "name": "annotations",
     "passed": true,
-    "size": 12878,
+    "size": 13279,
     "sizeLimit": 13500
   },
   {
     "name": "annotations schema (for AI tools)",
     "passed": true,
-    "size": 1745,
+    "size": 1899,
     "sizeLimit": 1900
   },
   {
@@ -50,7 +50,7 @@
   {
     "name": "everything (core + chrome + annotations + price lines + indicators)",
     "passed": true,
-    "size": 65176,
+    "size": 65925,
     "sizeLimit": 74800
   }
 ]

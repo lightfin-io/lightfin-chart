@@ -119,6 +119,66 @@ test('a parallel channel is drawn from the toolbar flyout with a drag and a clic
   await expect(page.getByRole('button', { name: 'Line color' })).toBeVisible()
 })
 
+test('channel variants and pitchfork styles are drawn and switched from the toolbars', async ({
+  page,
+}) => {
+  await openDemo(page)
+  const { origin, main } = await layout(page)
+  const at = (fx: number, fy: number) =>
+    [
+      origin.x + main.left + main.width * fx,
+      origin.y + main.top + main.height * fy,
+    ] as const
+  const pick = async (label: string) => {
+    await page.getByRole('button', { name: 'More channels' }).click()
+    await page.getByRole('menuitem', { name: label, exact: true }).click()
+  }
+  const dragThenClick = async () => {
+    await page.mouse.move(...at(0.2, 0.6))
+    await page.mouse.down()
+    await page.mouse.move(...at(0.5, 0.4), { steps: 5 })
+    await page.mouse.up()
+    await page.mouse.move(...at(0.35, 0.75), { steps: 3 })
+    await page.mouse.click(...at(0.35, 0.75))
+  }
+  const drawings = () => page.evaluate(() => window.drawings.toJSON())
+
+  await pick('Flat top/bottom')
+  await dragThenClick()
+  await pick('Disjoint channel')
+  await dragThenClick()
+  await pick('Schiff pitchfork')
+  for (const point of [at(0.2, 0.6), at(0.4, 0.3), at(0.5, 0.55)])
+    await page.mouse.click(...point)
+
+  const [flat, disjoint, fork] = await drawings()
+  expect(flat).toMatchObject({ type: 'flatTopBottom' })
+  expect(flat!.points).toHaveLength(3)
+  expect(disjoint).toMatchObject({ type: 'disjointChannel' })
+  // The second border starts at the third click and copies the first.
+  const [a, b, c, d] = await page.evaluate(
+    points =>
+      points.map(p => ({
+        x: window.chart.timeToCoordinate(p.time)!,
+        y: window.chart.priceToCoordinate(p.price),
+      })),
+    disjoint!.points,
+  )
+  expect(d!.x - c!.x).toBeCloseTo(b!.x - a!.x, 3)
+  expect(d!.y - c!.y).toBeCloseTo(b!.y - a!.y, 3)
+  expect(fork).toMatchObject({
+    type: 'pitchfork',
+    style: { pitchfork: 'schiff' },
+  })
+  expect(await page.evaluate(() => window.drawings.selected)).toBe(fork!.id)
+
+  await page.getByRole('button', { name: 'Pitchfork style' }).click()
+  await page.getByRole('menuitemradio', { name: 'Inside' }).click()
+  const edited = await page.evaluate(id => window.drawings.get(id), fork!.id)
+  expect(edited!.style.pitchfork).toBe('inside')
+  expect(edited!.points).toEqual(fork!.points)
+})
+
 test('the brush records a freehand stroke', async ({ page }) => {
   await openDemo(page)
   const { origin, main } = await layout(page)

@@ -5,6 +5,7 @@ import type {
   Annotations,
   LineEnds,
   LineStyle,
+  PitchforkStyle,
 } from '../annotations'
 import type { Chart } from '../chart/chart'
 import { colorPicker } from './colorPicker'
@@ -31,6 +32,8 @@ interface Controls {
   ends?: 'line' | 'extend'
   /** An edit-text button. */
   text?: true
+  /** A pitchfork variant picker. */
+  fork?: true
 }
 
 const WIDTHS = [1, 2, 3, 4]
@@ -57,7 +60,9 @@ const CONTROLS: Record<AnnotationType, Controls> = {
   hray: LINE,
   crossline: LINE,
   channel: { ...SHAPE, ends: 'extend' },
-  pitchfork: SHAPE,
+  flatTopBottom: { ...SHAPE, ends: 'extend' },
+  disjointChannel: { ...SHAPE, ends: 'extend' },
+  pitchfork: { ...SHAPE, fork: true },
   regression: SHAPE,
   fib: LABELLED_LINE,
   fibExtension: LABELLED_LINE,
@@ -97,6 +102,16 @@ const LINE_STYLES: { style: LineStyle; label: string; dash: string }[] = [
   { style: 'solid', label: 'Solid', dash: '' },
   { style: 'dashed', label: 'Dashed', dash: '4 3' },
   { style: 'dotted', label: 'Dotted', dash: '1 2.5' },
+]
+const FORKS: { style: PitchforkStyle; label: string; icon: IconName }[] = [
+  { style: 'original', label: 'Original', icon: 'pitchfork' },
+  { style: 'schiff', label: 'Schiff', icon: 'schiffPitchfork' },
+  {
+    style: 'modifiedSchiff',
+    label: 'Modified Schiff',
+    icon: 'modifiedSchiffPitchfork',
+  },
+  { style: 'inside', label: 'Inside', icon: 'insidePitchfork' },
 ]
 // Look, not geometry: what new drawings of a tool start from.
 const REMEMBERED: readonly (keyof AnnotationStyle)[] = [
@@ -432,6 +447,17 @@ export function createDrawingToolbar(
       )
     }
     if (c.ends) bar.append(endsButton(c.ends))
+    if (c.fork) {
+      bar.append(
+        choiceButton(
+          'Pitchfork style',
+          FORKS,
+          () => FORKS.find(f => f.style === style().pitchfork) ?? FORKS[0]!,
+          f => setStyle({ pitchfork: f.style }),
+          f => ({ html: ICONS[f.icon], text: f.label }),
+        ),
+      )
+    }
 
     bar.append(el('div', 'lf-sep'))
     const settings = button(

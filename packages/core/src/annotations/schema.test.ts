@@ -6,6 +6,7 @@ import {
   LINE_ENDS,
   LINE_STYLES,
   MARKER_SHAPES,
+  PITCHFORK_STYLES,
   validateAnnotation,
 } from './validate'
 
@@ -22,6 +23,7 @@ describe('annotationSchema', () => {
     expect(style.lineStyle.enum).toEqual(LINE_STYLES)
     expect(style.extend.enum).toEqual(LINE_ENDS)
     expect(style.arrow.enum).toEqual(LINE_ENDS)
+    expect(style.pitchfork.enum).toEqual(PITCHFORK_STYLES)
   })
 
   it('describes only fields the validator accepts', () => {

@@ -3,7 +3,6 @@
 
   Most tools can use the existing main-pane primitive API with changes to annotations and chrome. Keep committed drawings on the series layer and previews on the overlay so pointer moves stay cheap.
 
-  - **Channels and pitchforks** — Flat top/bottom, Disjoint channel, Schiff pitchfork, Modified Schiff pitchfork, and Inside pitchfork. Extend the existing channel and pitchfork geometry in annotations.
   - **Fibonacci and Gann** — Fib channel, Fib time zone, Fib speed resistance fan, Trend-based fib time, Fib circles, Fib spiral, Fib speed resistance arcs, Fib wedge, Pitchfan, Gann box, Gann square fixed, and Gann square. Keep grids, fans, and curves in annotations and draw only the visible geometry. Define the Gann squares' price-per-bar ratio in data space. A chart-wide ratio lock would require changes to price autoscaling and zoom. [Gann square reference](https://www.tradingview.com/support/solutions/43000518149-gann-square-drawing-tool/)
   - **Patterns** — XABCD pattern, Cypher pattern, ABCD pattern, Triangle pattern, Three drives pattern, Elliott triangle wave (A·B·C·D·E), Elliott double combo wave (W·X·Y), and Elliott triple combo wave (W·X·Y·X·Z). Reuse multi-anchor placement and add pattern-specific lines, fills, and labels in annotations.
   - **Cycles** — Cyclic lines, Time cycles, and Sine line. Use the existing index-based time scale for bar spacing. Generate repeats only within the visible pane and cap sampling by pixel width.

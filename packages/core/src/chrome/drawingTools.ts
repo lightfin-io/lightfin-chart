@@ -57,7 +57,23 @@ const TOOL_GROUPS = [
     items: [
       item('channel', 'channel', 'Parallel channel'),
       item('regression', 'regression', 'Regression trend'),
+      item('flatTopBottom', 'flatTopBottom', 'Flat top/bottom'),
+      item('disjointChannel', 'disjointChannel', 'Disjoint channel'),
       item('pitchfork', 'pitchfork', 'Pitchfork'),
+      item('pitchfork', 'schiffPitchfork', 'Schiff pitchfork', {
+        style: { pitchfork: 'schiff' },
+      }),
+      item(
+        'pitchfork',
+        'modifiedSchiffPitchfork',
+        'Modified Schiff pitchfork',
+        {
+          style: { pitchfork: 'modifiedSchiff' },
+        },
+      ),
+      item('pitchfork', 'insidePitchfork', 'Inside pitchfork', {
+        style: { pitchfork: 'inside' },
+      }),
     ],
   },
   {

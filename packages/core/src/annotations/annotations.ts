@@ -79,6 +79,12 @@ interface Draft {
   last: Px
 }
 
+/** How many of a draft's points the pointer places. */
+const clicks = ({ ann }: Draft): number => {
+  const spec = TOOLS[ann.type]
+  return spec.clicks ?? spec.points
+}
+
 let seq = 0
 const nextId = () =>
   `a${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -715,10 +721,12 @@ export class Annotations {
 
     const draft = this.draft
     if (draft) {
-      const n = draft.ann.points.length
-      for (let i = draft.placed; i < n; i++) draft.ann.points[i] = { ...point }
+      const { points } = draft.ann
+      for (let i = draft.placed; i < points.length; i++)
+        points[i] = { ...point }
       draft.placed++
-      if (draft.placed < n) {
+      this.derive(draft)
+      if (draft.placed < clicks(draft)) {
         this.handle.redraw('overlay')
         return this.claim(e)
       }
@@ -866,6 +874,7 @@ export class Annotations {
         for (let i = draft.placed; i < points.length; i++) {
           points[i] = { time: e.time, price: e.price }
         }
+        this.derive(draft)
       }
       this.handle.redraw('overlay')
       return
@@ -915,13 +924,32 @@ export class Annotations {
           }
         }
         draft.placed = 2
-        if (draft.placed >= spec.points) this.commitDraft()
+        this.derive(draft)
+        if (draft.placed >= clicks(draft)) this.commitDraft()
       }
       return
     }
     const drag = this.drag
     this.drag = null
     if (drag?.moved) this.changed()
+  }
+
+  /** Set the points a draft's tool derives, once only its last click is left. */
+  private derive(draft: Draft): void {
+    const { derive } = TOOLS[draft.ann.type]
+    const n = clicks(draft)
+    if (!derive || draft.placed < n - 1) return
+    const { points } = draft.ann
+    const px: Px[] = []
+    for (const p of points.slice(0, n)) {
+      const x = this.chart.timeToCoordinate(p.time)
+      if (x === null) return
+      px.push({ x, y: this.chart.priceToCoordinate(p.price) })
+    }
+    derive(px).forEach((p, i) => {
+      const point = this.toPoint(p)
+      if (point) points[n + i] = point
+    })
   }
 
   private commitDraft(): void {

@@ -516,6 +516,24 @@ describe('Annotations: placing tools', () => {
     ])
   })
 
+  it('places a disjoint channel in three clicks, copying the first border from the third', () => {
+    const t = setup()
+    t.drawings.setTool('disjointChannel')
+    t.down(100, 500)
+    t.move(200, 400)
+    t.up(200, 400)
+    t.move(150, 300, false)
+    t.down(150, 300)
+    t.up(150, 300)
+    expect(t.drawings.list()[0]!.points).toEqual([
+      { time: 600, price: 50 },
+      { time: 1200, price: 60 },
+      { time: 900, price: 70 },
+      { time: 1500, price: 80 },
+    ])
+    expect(t.changes).toHaveBeenCalledTimes(1)
+  })
+
   it('places a position with one click, target twice as far as the stop', () => {
     const t = setup()
     t.drawings.setTool('longPosition')
@@ -924,6 +942,16 @@ describe('validateAnnotation', () => {
         ],
       }),
     ).toEqual(['a longPosition annotation takes 3 point(s), got 2'])
+    expect(
+      validateAnnotation({
+        type: 'disjointChannel',
+        points: [1, 2, 3].map(i => ({ time: i * 60, price: i })),
+        style: { pitchfork: 'andrews' },
+      }),
+    ).toEqual([
+      'a disjointChannel annotation takes 4 point(s), got 3',
+      'style.pitchfork must be one of "original", "schiff", "modifiedSchiff", "inside"',
+    ])
   })
 
   it('accepts a well-formed annotation', () => {
@@ -1150,6 +1178,50 @@ describe('tool hit-testing', () => {
     expect(TOOLS.channel.hit(r, { x: 50, y: 95 })).toBe(true)
     expect(TOOLS.channel.hit(r, { x: 50, y: 130 })).toBe(false)
     expect(TOOLS.channel.hit(r, { x: 150, y: 40 })).toBe(false)
+  })
+
+  it('puts flat top/bottom handles at the flat price under the sloped border', () => {
+    const r = resolved('flatTopBottom', [
+      { x: 0, y: 50 },
+      { x: 100, y: 0 },
+      { x: 40, y: 120 },
+    ])
+    expect(handlePositions(r)).toEqual([
+      { x: 0, y: 50 },
+      { x: 100, y: 0 },
+      { x: 0, y: 120 },
+      { x: 100, y: 120 },
+    ])
+    expect(TOOLS.flatTopBottom.hit(r, { x: 50, y: 80 })).toBe(true)
+    expect(TOOLS.flatTopBottom.hit(r, { x: 150, y: 120 })).toBe(false)
+  })
+
+  it('starts each pitchfork variant where its style says', () => {
+    // Pivot A (0,100), reactions B (100,0) and C (100,100): their middle is (100,50).
+    const fork = (pitchfork?: Annotation['style']['pitchfork']) => {
+      const r = resolved('pitchfork', [
+        { x: 0, y: 100 },
+        { x: 100, y: 0 },
+        { x: 100, y: 100 },
+      ])
+      r.ann.style = { pitchfork }
+      return (x: number, y: number) => TOOLS.pitchfork.hit(r, { x, y })
+    }
+    const original = fork()
+    expect(original(200, 0)).toBe(true)
+    expect([original(30, 50), original(70, 50), original(150, 150)]).toEqual([
+      false,
+      false,
+      false,
+    ])
+    // From (0,50), level to the middle.
+    expect(fork('schiff')(30, 50)).toBe(true)
+    // From (50,50), level to the middle.
+    const modified = fork('modifiedSchiff')
+    expect([modified(30, 50), modified(70, 50)]).toEqual([false, true])
+    // From (50,50) through C, with the handle moved down to C.
+    const inside = fork('inside')
+    expect([inside(150, 150), inside(150, 100)]).toEqual([true, true])
   })
 
   it('grabs a horizontal ray only from its point rightwards', () => {

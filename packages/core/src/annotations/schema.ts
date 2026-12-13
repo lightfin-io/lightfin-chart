@@ -52,6 +52,8 @@ export const annotationSchema = {
         'hray',
         'crossline',
         'channel',
+        'flatTopBottom',
+        'disjointChannel',
         'pitchfork',
         'regression',
         'fib',
@@ -81,7 +83,9 @@ export const annotationSchema = {
         'hline [1]: a horizontal line at a price (support, resistance). hray [1]: one running right from its point. ' +
         'vline [1]: a vertical line at a time (events). crossline [1]: both. ' +
         'channel [3]: a line through points 1–2 and its parallel through point 3. ' +
-        'pitchfork [3]: Andrews’ pitchfork from a pivot (1) and two reactions (2, 3). ' +
+        'flatTopBottom [3]: a line through points 1–2 and a level at point 3’s price over the same bars. ' +
+        'disjointChannel [4]: borders 1–2 and 3–4, not necessarily parallel. ' +
+        'pitchfork [3]: Andrews’ pitchfork from a pivot (1) and two reactions (2, 3); style.pitchfork picks a variant. ' +
         'regression [2]: a fitted trend of the closes between two times, with ±2σ bands. ' +
         'fib [2]: retracement levels from swing start (1) to swing end (2). ' +
         'fibExtension [3]: extension levels of move 1→2 projected from point 3. ' +
@@ -165,7 +169,7 @@ export const annotationSchema = {
           type: 'string',
           enum: ['none', 'start', 'end', 'both'],
           description:
-            'trendline/trendAngle/channel: run past the 1st point (start), the 2nd (end), or both.',
+            'trendline/trendAngle/channels: run past the 1st point (start), the 2nd (end), or both.',
         },
         arrow: {
           type: 'string',
@@ -175,6 +179,12 @@ export const annotationSchema = {
         showStats: {
           type: 'boolean',
           description: 'trendline: show the measurement label.',
+        },
+        pitchfork: {
+          type: 'string',
+          enum: ['original', 'schiff', 'modifiedSchiff', 'inside'],
+          description:
+            'pitchfork: the median’s origin. schiff: point 1’s time, halfway to 2’s price. modifiedSchiff: midway between 1 and 2. inside: from there through 3.',
         },
       },
       additionalProperties: false,

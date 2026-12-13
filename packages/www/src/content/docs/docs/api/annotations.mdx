@@ -43,6 +43,21 @@ the number of bar intervals and the actual elapsed time, including session
 gaps. `measure` displays both. With the cursor active, hold Shift and drag in
 the price pane for a temporary ruler that clears when you release the pointer.
 
+`flatTopBottom` draws a sloped border through its first two anchors and a flat
+border at the third anchor's price, over the same bars. `disjointChannel` takes
+four anchors, two per border, so its borders need not be parallel. Drawing one
+takes three clicks: the second border starts at the third click as a copy of
+the first, and each end has its own handle afterwards. Both channels follow
+`style.extend`.
+
+`style.pitchfork` sets where a pitchfork's median line starts, from pivot A and
+reactions B and C. `'original'` (the default) starts at A. `'schiff'` starts at
+A's time, halfway to B's price, and `'modifiedSchiff'` starts halfway between A
+and B. Those three run through the middle of B and C. `'inside'` starts halfway
+between A and B and runs through C, with B–C moved so its middle sits on that
+line. Arm a variant with `setTool('pitchfork', { style: { pitchfork: 'schiff' } })`.
+[Pitchfork variants reference](https://www.tradingview.com/support/solutions/43000657911-auto-pitchfork/)
+
 A few that aren't obvious: `regression` fits a linear regression of the closes
 between its two times (the points' prices are ignored); `longPosition` /
 `shortPosition` take entry, target, and stop and show risk/reward; `brush` is a
@@ -174,8 +189,8 @@ interface Annotation {
 `AnnotationStyle` is all-optional and falls back to the theme: `color`,
 `lineWidth`, `lineStyle` (`'solid' | 'dashed' | 'dotted'`), `fillColor`,
 `fontSize`, `fontFamily`, `bold`, `italic`, `textColor`, plus `extend` and
-`arrow` (`'none' | 'start' | 'end' | 'both'`) for lines and `showStats` for
-trend lines. `update()` takes an
+`arrow` (`'none' | 'start' | 'end' | 'both'`) for lines, `showStats` for
+trend lines, and `pitchfork` for pitchforks. `update()` takes an
 `AnnotationPatch` with optional `points`, `style`, `text`, `shape`, `locked`, and
 `hidden` fields, plus `hiddenLevels` for Fibonacci drawings. Set a `style`
 field to `undefined` to restore its default.

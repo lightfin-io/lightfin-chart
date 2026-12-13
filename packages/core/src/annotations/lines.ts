@@ -151,17 +151,82 @@ export function channelLines({ px: [a, b, c] }: Resolved): {
   }
 }
 
-/** A pitchfork's tines: median from the pivot, parallels through the other two. */
-function pitchforkLines({
-  px: [p0, p1, p2],
-}: Resolved): [[Px, Px], [Px, Px], [Px, Px]] {
-  const m = mid(p1!, p2!)
-  const dir = sub(m, p0!)
-  return [
-    extendLine(p0!, m, 'end'),
-    extendLine(p1!, add(p1!, dir), 'end'),
-    extendLine(p2!, add(p2!, dir), 'end'),
-  ]
+type Segment = readonly [Px, Px]
+
+/** Two borders, run out per the style's `extend`, filled between. */
+function drawBand(
+  ctx: CanvasRenderingContext2D,
+  style: ResolvedStyle,
+  a: Segment,
+  b: Segment,
+): void {
+  const [a0, a1] = extendLine(a[0], a[1], style.extend)
+  const [b0, b1] = extendLine(b[0], b[1], style.extend)
+  fillPolygon(ctx, style, [a0, a1, b1, b0])
+  stroke(ctx, style)
+  line(ctx, a0, a1)
+  line(ctx, b0, b1)
+}
+
+function hitBand(style: ResolvedStyle, a: Segment, b: Segment, p: Px): boolean {
+  const [a0, a1] = extendLine(a[0], a[1], style.extend)
+  const [b0, b1] = extendLine(b[0], b[1], style.extend)
+  return (
+    distToSegment(p, a0, a1) <= HIT_SLOP ||
+    distToSegment(p, b0, b1) <= HIT_SLOP ||
+    inPolygon(p, [a0, a1, b1, b0])
+  )
+}
+
+/** Above the higher border's midpoint. */
+function bandCaption(style: ResolvedStyle, a: Segment, b: Segment) {
+  const [s, e] = a[0].y + a[1].y < b[0].y + b[1].y ? a : b
+  return midCaption(s, e, style)
+}
+
+/** A flat top/bottom's sloped border and the flat one under the same bars. */
+const flatLines = ({ px: [a, b, c] }: Resolved): [Segment, Segment] => [
+  [a!, b!],
+  [
+    { x: a!.x, y: c!.y },
+    { x: b!.x, y: c!.y },
+  ],
+]
+
+const disjointLines = ({ px: [a, b, c, d] }: Resolved): [Segment, Segment] => [
+  [a!, b!],
+  [c!, d!],
+]
+
+/**
+ * A pitchfork's median and tines. The tines run parallel to the median
+ * through the ends of the handle, B–C moved so its middle is on the median.
+ */
+function pitchforkLines({ ann, px: [a, b, c] }: Resolved): {
+  origin: Px
+  median: Segment
+  tines: [Segment, Segment]
+} {
+  const m = mid(b!, c!)
+  const fork = ann.style.pitchfork
+  const origin =
+    fork === 'schiff'
+      ? { x: a!.x, y: (a!.y + b!.y) / 2 }
+      : fork === 'modifiedSchiff' || fork === 'inside'
+        ? mid(a!, b!)
+        : a!
+  const target = fork === 'inside' ? c! : m
+  const dir = sub(target, origin)
+  const shift = sub(target, m)
+  const tine = (p: Px): Segment => {
+    const s = add(p, shift)
+    return extendLine(s, add(s, dir), 'end')
+  }
+  return {
+    origin,
+    median: extendLine(origin, target, 'end'),
+    tines: [tine(b!), tine(c!)],
+  }
 }
 
 const trendline = {
@@ -279,34 +344,60 @@ export const LINE_TOOLS = {
     draw(ctx, r) {
       const { style } = r
       const { base, parallel, median } = channelLines(r)
-      const ext = (l: [Px, Px]) => extendLine(l[0], l[1], style.extend)
-      const [b0, b1] = ext(base)
-      const [p0, p1] = ext(parallel)
-      fillPolygon(ctx, style, [b0, b1, p1, p0])
-      stroke(ctx, style)
-      line(ctx, b0, b1)
-      line(ctx, p0, p1)
+      drawBand(ctx, style, base, parallel)
       stroke(ctx, { ...style, lineStyle: 'dashed' })
-      const [m0, m1] = ext(median)
+      const [m0, m1] = extendLine(median[0], median[1], style.extend)
       line(ctx, m0, m1)
     },
     hit(r, p) {
-      const { style } = r
       const { base, parallel } = channelLines(r)
-      const [b0, b1] = extendLine(base[0], base[1], style.extend)
-      const [p0, p1] = extendLine(parallel[0], parallel[1], style.extend)
-      return (
-        distToSegment(p, b0, b1) <= HIT_SLOP ||
-        distToSegment(p, p0, p1) <= HIT_SLOP ||
-        inPolygon(p, [b0, b1, p1, p0])
-      )
+      return hitBand(r.style, base, parallel, p)
     },
     caption: r => {
       const { base, parallel } = channelLines(r)
-      const top = base[0].y + base[1].y < parallel[0].y + parallel[1].y
-      const [a, b] = top ? base : parallel
-      return midCaption(a, b, r.style)
+      return bandCaption(r.style, base, parallel)
     },
+  },
+
+  flatTopBottom: {
+    points: 3,
+    // The flat border's ends: its price, at the sloped border's times.
+    handles: [
+      [0, 0],
+      [1, 1],
+      [0, 2],
+      [1, 2],
+    ],
+    draw(ctx, r, { previewPoints }) {
+      const [sloped, flat] = flatLines(r)
+      if (previewPoints === 2) {
+        stroke(ctx, r.style)
+        line(ctx, ...sloped)
+      } else drawBand(ctx, r.style, sloped, flat)
+    },
+    hit: (r, p) => hitBand(r.style, ...flatLines(r), p),
+    caption: r => bandCaption(r.style, ...flatLines(r)),
+  },
+
+  disjointChannel: {
+    points: 4,
+    clicks: 3,
+    derive: ([a, b, c]) => [add(c!, sub(b!, a!))],
+    handles: [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+      [3, 3],
+    ],
+    draw(ctx, r, { previewPoints }) {
+      const [first, second] = disjointLines(r)
+      if (previewPoints === 2) {
+        stroke(ctx, r.style)
+        line(ctx, ...first)
+      } else drawBand(ctx, r.style, first, second)
+    },
+    hit: (r, p) => hitBand(r.style, ...disjointLines(r), p),
+    caption: r => bandCaption(r.style, ...disjointLines(r)),
   },
 
   pitchfork: {
@@ -318,18 +409,26 @@ export const LINE_TOOLS = {
     ],
     draw(ctx, r) {
       const { style } = r
-      const [median, upper, lower] = pitchforkLines(r)
+      const {
+        origin,
+        median,
+        tines: [upper, lower],
+      } = pitchforkLines(r)
       fillPolygon(ctx, style, [upper[0], upper[1], lower[1], lower[0]], 0.6)
       stroke(ctx, style)
-      line(ctx, r.px[1]!, r.px[2]!)
-      line(ctx, upper[0], upper[1])
-      line(ctx, lower[0], lower[1])
+      line(ctx, upper[0], lower[0])
+      line(ctx, ...upper)
+      line(ctx, ...lower)
       stroke(ctx, { ...style, lineStyle: 'dashed' })
-      line(ctx, median[0], median[1])
+      line(ctx, ...median)
+      if (origin !== r.px[0]) line(ctx, r.px[0]!, origin)
     },
-    hit: (r, p) =>
-      distToSegment(p, r.px[1]!, r.px[2]!) <= HIT_SLOP ||
-      pitchforkLines(r).some(([a, b]) => distToSegment(p, a, b) <= HIT_SLOP),
+    hit(r, p) {
+      const { median, tines } = pitchforkLines(r)
+      return [[tines[0][0], tines[1][0]] as const, median, ...tines].some(
+        ([a, b]) => distToSegment(p, a, b) <= HIT_SLOP,
+      )
+    },
     caption: ({ px: [a], style }) => ({
       x: a!.x,
       y: a!.y + style.lineWidth + 4,
