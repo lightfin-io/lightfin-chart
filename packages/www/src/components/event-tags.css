@@ -28,7 +28,7 @@
   border-radius: 6px;
   background: var(--sl-color-bg-sidebar);
   color: var(--sl-color-text);
-  font-size: 12px;
+  font-size: var(--sl-text-sm);
   line-height: 1.4;
   box-shadow: 0 4px 12px rgb(0 0 0 / 40%);
 }
