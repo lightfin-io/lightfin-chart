@@ -236,6 +236,19 @@ export const ICONS = {
     <path d="M8.5 3.5H16M8.5 7H16M8.5 10.5H16M8.5 14.5H16"/>
     <path d="M2 14.5L4.5 5 7 12" stroke-dasharray="1.5 2"/>
   </svg>`,
+  fibChannel: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 7.5 16 2M2 11.5 16 6M2 13.75 16 8.25M2 16.5 16 11"/>
+  </svg>`,
+  fibTimeZone: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 2.5v13M4 2.5v13M6.5 2.5v13M10.5 2.5v13M16 2.5v13"/>
+  </svg>`,
+  fibSpeedFan: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 16 16 2M2 16l14-5M2 16l14-9M2 16 7 2M2 16l9-14"/>
+  </svg>`,
+  trendFibTime: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M8 2.5v13M11 2.5v13M16 2.5v13"/>
+    <path d="M2 14 4 5l2 6" stroke-dasharray="1.5 2"/>
+  </svg>`,
   gannFan: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M2 16 8 2M2 16 12 2M2 16 16 2M2 16l14-10M2 16l14-6"/>
   </svg>`,

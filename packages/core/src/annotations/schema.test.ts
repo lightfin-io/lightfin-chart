@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { LEVELS } from './fib'
 import { annotateChartTool, annotationSchema } from './schema'
-import { FIB_EXTENSION_LEVELS, TOOLS } from './tools'
+import { TOOLS } from './tools'
 import {
   LINE_ENDS,
   LINE_STYLES,
@@ -18,7 +19,10 @@ describe('annotationSchema', () => {
   it('lists the supported annotation types, shapes, styles, and Fibonacci ratios', () => {
     expect([...properties.type.enum].sort()).toEqual(Object.keys(TOOLS).sort())
     expect(properties.shape.enum).toEqual(MARKER_SHAPES)
-    expect(properties.hiddenLevels.items.enum).toEqual(FIB_EXTENSION_LEVELS)
+    const levels = new Set(Object.values(LEVELS).flat())
+    expect(properties.hiddenLevels.items.enum).toEqual(
+      [...levels].sort((a, b) => a - b),
+    )
     const style = properties.style.properties
     expect(style.lineStyle.enum).toEqual(LINE_STYLES)
     expect(style.extend.enum).toEqual(LINE_ENDS)

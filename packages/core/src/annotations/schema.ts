@@ -58,6 +58,10 @@ export const annotationSchema = {
         'regression',
         'fib',
         'fibExtension',
+        'fibChannel',
+        'fibTimeZone',
+        'trendFibTime',
+        'fibSpeedFan',
         'gannFan',
         'elliottImpulse',
         'elliottCorrection',
@@ -97,6 +101,10 @@ export const annotationSchema = {
         'regression [2]: a fitted trend of the closes between two times, with ±2σ bands. ' +
         'fib [2]: retracement levels from swing start (1) to swing end (2). ' +
         'fibExtension [3]: extension levels of move 1→2 projected from point 3. ' +
+        'fibChannel [3]: parallels to line 1–2 at Fibonacci multiples of point 3’s offset. ' +
+        'fibTimeZone [2]: vertical lines at Fibonacci counts of the bars from 1 to 2. ' +
+        'trendFibTime [3]: vertical lines from point 3 at ratios of the duration 1→2. ' +
+        'fibSpeedFan [2]: speed resistance fan from the move’s start (1) to its end (2). ' +
         'gannFan [2]: rays from the pivot (1), with the 1×1 ray through point 2. ' +
         'elliottImpulse [6]: start and five wave endpoints, labelled 1–5. ' +
         'elliottCorrection [4]: start and three wave endpoints, labelled A–C. ' +
@@ -142,11 +150,15 @@ export const annotationSchema = {
       type: 'array',
       items: {
         type: 'number',
-        enum: [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618, 2, 2.618],
+        enum: [
+          0, 0.236, 0.25, 0.382, 0.5, 0.618, 0.75, 0.786, 1, 1.272, 1.382,
+          1.618, 2, 2.382, 2.618, 3, 3.618, 4.236, 5, 8, 13, 21, 34, 55, 89,
+        ],
       },
       uniqueItems: true,
       description:
-        'Fibonacci ratios to hide. For fib use ratios through 1; fibExtension supports all listed ratios.',
+        'Level ratios to hide on Fibonacci drawings. Each type supports its own subset: fib 0–1, fibExtension 0–2.618, ' +
+        'fibChannel and trendFibTime 0–4.236, fibTimeZone the counts 0–89, fibSpeedFan 0, 0.25, 0.382, 0.5, 0.618, 0.75, 1.',
     },
     id: {
       type: 'string',
@@ -181,7 +193,7 @@ export const annotationSchema = {
           type: 'string',
           enum: ['none', 'start', 'end', 'both'],
           description:
-            'trendline/trendAngle/channels: run past the 1st point (start), the 2nd (end), or both.',
+            'trendline/trendAngle/channels/fibChannel: run past the 1st point (start), the 2nd (end), or both.',
         },
         arrow: {
           type: 'string',

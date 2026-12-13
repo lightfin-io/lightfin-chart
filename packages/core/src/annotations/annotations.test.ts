@@ -1148,7 +1148,7 @@ describe('tool hit-testing', () => {
       moveTo: vi.fn(),
       lineTo: vi.fn(),
       stroke: vi.fn(),
-      fillRect: vi.fn(),
+      fill: vi.fn(),
       fillText: vi.fn(),
     }
     TOOLS.fibExtension.draw(ctx as unknown as CanvasRenderingContext2D, r, {
@@ -1162,8 +1162,70 @@ describe('tool hit-testing', () => {
     expect(ctx.fillText.mock.calls.map(([text]) => text)).not.toContain(
       '1.618 (0)',
     )
-    expect(ctx.stroke).toHaveBeenCalledTimes(12) // ten levels and two anchor segments
-    expect(ctx.fillRect).toHaveBeenCalledTimes(9)
+    expect(ctx.stroke).toHaveBeenCalledTimes(11) // ten levels and the anchor path
+    expect(ctx.fill).toHaveBeenCalledTimes(9)
+  })
+
+  it('lays fib channel levels off the base line, extended per the style', () => {
+    // Base (0,100) → (100,100); the 1 level 40px higher, through (50,60).
+    const r = resolved('fibChannel', [
+      { x: 0, y: 100 },
+      { x: 100, y: 100 },
+      { x: 50, y: 60 },
+    ])
+    // The 1.618 level sits at y = 35.28; between it and 1 is empty.
+    expect(TOOLS.fibChannel.hit(r, { x: 50, y: 36 })).toBe(true)
+    expect(TOOLS.fibChannel.hit(r, { x: 50, y: 48 })).toBe(false)
+    expect(TOOLS.fibChannel.hit(r, { x: 400, y: 60 })).toBe(false)
+    r.style.extend = 'end'
+    expect(TOOLS.fibChannel.hit(r, { x: 400, y: 60 })).toBe(true)
+    r.ann.hiddenLevels = [1.618]
+    expect(TOOLS.fibChannel.hit(r, { x: 50, y: 36 })).toBe(false)
+  })
+
+  it('places fib time zones at Fibonacci counts of the anchors’ spacing', () => {
+    const { ctx, fillText } = canvas()
+    // Ten px apart, so 13 sits at x = 230 and 21 at x = 310.
+    const r = resolved('fibTimeZone', [
+      { x: 100, y: 50 },
+      { x: 110, y: 50 },
+    ])
+    expect(TOOLS.fibTimeZone.hit(r, { x: 230, y: 250 })).toBe(true)
+    expect(TOOLS.fibTimeZone.hit(r, { x: 270, y: 250 })).toBe(false)
+    r.ann.hiddenLevels = [13]
+    expect(TOOLS.fibTimeZone.hit(r, { x: 230, y: 250 })).toBe(false)
+    TOOLS.fibTimeZone.draw(ctx, r, {
+      pane: { left: 0, top: 0, width: 500, height: 300 },
+      dpr: 1,
+      theme: DEFAULT_THEME,
+      barWidth: 10,
+      formatPrice: String,
+    })
+    const texts = fillText.mock.calls.map(([text]) => text)
+    expect(texts).toContain('21')
+    expect(texts).not.toContain('13')
+  })
+
+  it('lays trend-based fib time off the third point by the first move’s duration', () => {
+    const r = resolved('trendFibTime', [
+      { x: 0, y: 100 },
+      { x: 100, y: 50 },
+      { x: 200, y: 80 },
+    ])
+    expect(TOOLS.trendFibTime.hit(r, { x: 361.8, y: 10 })).toBe(true)
+    expect(TOOLS.trendFibTime.hit(r, { x: 330, y: 10 })).toBe(false)
+  })
+
+  it('fans speed resistance rays from the first point through the box’s levels', () => {
+    // From (0,200) to (100,100): the 0.5 price ray runs through (200,100).
+    const r = resolved('fibSpeedFan', [
+      { x: 0, y: 200 },
+      { x: 100, y: 100 },
+    ])
+    expect(TOOLS.fibSpeedFan.hit(r, { x: 200, y: 100 })).toBe(true)
+    expect(TOOLS.fibSpeedFan.hit(r, { x: 200, y: 112 })).toBe(false)
+    r.ann.hiddenLevels = [0.5]
+    expect(TOOLS.fibSpeedFan.hit(r, { x: 200, y: 100 })).toBe(false)
   })
 
   it('grabs a channel on either line or between them', () => {

@@ -28,7 +28,7 @@ function rays(origin: Px, anchor: Px) {
 }
 
 /** Where a ray leaves the plot. */
-function exit(origin: Px, ray: Px, min: Px, max: Px): Px | null {
+export function exit(origin: Px, ray: Px, min: Px, max: Px): Px | null {
   const tx = ray.x ? ((ray.x > 0 ? max.x : min.x) - origin.x) / ray.x : Infinity
   const ty = ray.y ? ((ray.y > 0 ? max.y : min.y) - origin.y) / ray.y : Infinity
   const t = Math.min(tx, ty)
@@ -37,7 +37,7 @@ function exit(origin: Px, ray: Px, min: Px, max: Px): Px | null {
   return inBox(point, min, max, 1e-6) ? point : null
 }
 
-function distanceToRay(p: Px, origin: Px, ray: Px): number {
+export function distanceToRay(p: Px, origin: Px, ray: Px): number {
   const x = p.x - origin.x
   const y = p.y - origin.y
   const length = Math.hypot(ray.x, ray.y)
@@ -63,7 +63,10 @@ export const GANN_FAN: ToolSpec = {
       if (!end) continue
       ctx.moveTo(a!.x, a!.y)
       ctx.lineTo(end.x, end.y)
-      const x = Math.max(min.x + labelInset, Math.min(max.x - labelInset, end.x))
+      const x = Math.max(
+        min.x + labelInset,
+        Math.min(max.x - labelInset, end.x),
+      )
       const y = Math.max(min.y + style.fontSize + 2, end.y - 3)
       if (
         labels.some(

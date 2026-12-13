@@ -81,6 +81,10 @@ const TOOL_GROUPS = [
     items: [
       item('fib', 'fib', 'Fib retracement'),
       item('fibExtension', 'fibExtension', 'Trend-based fib extension'),
+      item('fibChannel', 'fibChannel', 'Fib channel'),
+      item('fibTimeZone', 'fibTimeZone', 'Fib time zone'),
+      item('fibSpeedFan', 'fibSpeedFan', 'Fib speed resistance fan'),
+      item('trendFibTime', 'trendFibTime', 'Trend-based fib time'),
       item('gannFan', 'gannFan', 'Gann Fan'),
     ],
   },

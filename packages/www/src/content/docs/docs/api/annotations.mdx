@@ -64,6 +64,19 @@ between its two times (the points' prices are ignored); `longPosition` /
 freehand stroke sampled along a drag. Markers take a `shape` —
 `'arrowUp' | 'arrowDown' | 'circle' | 'flag'`.
 
+- `fibChannel` draws a line through its first two anchors and parallels to it
+  at Fibonacci multiples of the third anchor's offset: 0 on the line, 1
+  through the third anchor, then 1.618 through 4.236 beyond it. It follows
+  `style.extend`.
+- `fibTimeZone` draws vertical lines at Fibonacci counts (1, 2, 3, 5, 8, up
+  to 89) of the bars between its two anchors. `trendFibTime` measures the
+  duration from its first anchor to its second and lays ratios of it (0.382
+  through 4.236) off from the third. Both use the index time scale, so session
+  gaps don't stretch the spacing.
+- `fibSpeedFan` (speed resistance fan) divides the box between its anchors at
+  0.25, 0.382, 0.5, 0.618, and 0.75 of its price and time, and draws a ray
+  from the first anchor through each division on the box's far edges.
+  [Fib speed resistance fan reference](https://www.tradingview.com/support/solutions/43000518156-fib-speed-resistance-fan-drawing-tool/)
 - `gannFan` starts at a pivot. Place its second anchor on the 1×1 ray to set
   the reference price change per bar. The other rays use time × price ratios
   relative to that slope, in the direction of the second anchor.
@@ -192,7 +205,7 @@ interface Annotation {
   shape?: MarkerShape // a marker's shape; default 'circle'
   locked?: boolean // selectable but not movable by pointer
   hidden?: boolean // true hides this drawing. Defaults to false.
-  hiddenLevels?: readonly number[] // Fibonacci ratios to hide
+  hiddenLevels?: readonly number[] // level ratios to hide (see fibLevels())
   group?: string // who placed it, e.g. 'ai'; the user's have none
 }
 ```
@@ -211,8 +224,9 @@ or `drawings.update(id, { hidden: false })`. Hiding a selected drawing clears
 the selection. Hidden drawings stay in `list()` and `toJSON()`, and visibility
 changes can be undone and redone.
 
-Use `drawings.fibLevels(id)` to get the available levels for a drawing, or use
-the exported `FIB_LEVELS` and `FIB_EXTENSION_LEVELS` constants. Set
+Use `drawings.fibLevels(id)` to get the available levels for a drawing. The
+`fib` and `fibExtension` levels are also exported as `FIB_LEVELS` and
+`FIB_EXTENSION_LEVELS`. Set
 `drawings.update(id, { hiddenLevels: [0.5] })` to hide the `0.5` level, or pass
 an empty array to show all levels. The hidden ratios are saved with the
 drawing in `toJSON()`.

@@ -73,8 +73,10 @@ export const mid = (a: Px, b: Px): Px => ({
   y: (a.y + b.y) / 2,
 })
 
-// Far enough past any pane that an extended line's end is off screen.
-const FAR = 1e5
+/** Far enough past any pane that an extended line's end is off screen. */
+export const FAR = 1e5
+
+export const scale = (a: Px, k: number): Px => ({ x: a.x * k, y: a.y * k })
 
 /** The segment `a`–`b`, run out past the chosen ends. */
 export function extendLine(a: Px, b: Px, ends: LineEnds): [Px, Px] {

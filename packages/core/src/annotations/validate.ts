@@ -1,4 +1,4 @@
-import { fibLevels } from './fib'
+import { LEVELS, fibLevels } from './fib'
 import { TOOLS } from './tools'
 import type { AnnotationType } from './types'
 
@@ -126,9 +126,11 @@ export function validateAnnotation(input: unknown): string[] {
   if (hiddenLevels !== undefined) {
     const levels = fibLevels(type)
     if (!levels) {
-      errors.push('hiddenLevels is only supported for fib and fibExtension')
+      errors.push(
+        `hiddenLevels is only supported for ${list(Object.keys(LEVELS))}`,
+      )
     } else if (!Array.isArray(hiddenLevels)) {
-      errors.push('hiddenLevels must be an array of Fibonacci ratios')
+      errors.push('hiddenLevels must be an array of level ratios')
     } else {
       const seen = new Set<number>()
       for (const [i, level] of hiddenLevels.entries()) {

@@ -31,6 +31,15 @@ import type { UTCTimestamp } from '../data/types'
  *   - `fib` [2] — retracement levels from the first point to the second.
  *   - `fibExtension` [3] — trend-based extension: the first two points' move
  *     projected from the third.
+ *   - `fibChannel` [3] — parallels to the first two points' line, at
+ *     Fibonacci multiples of the third point's offset from it (0 on the line,
+ *     1 through the third point).
+ *   - `fibTimeZone` [2] — vertical lines at Fibonacci counts (1, 2, 3, 5, 8,
+ *     …) of the bars between the points.
+ *   - `trendFibTime` [3] — vertical lines from the third point, at ratios of
+ *     the first two points' duration.
+ *   - `fibSpeedFan` [2] — a speed resistance fan: a grid over the box between
+ *     the points, and rays from the first point through its price and time levels.
  *
  * Gann and patterns:
  *   - `gannFan` [2] — rays from the first point, with the second defining the 1×1 slope.
@@ -85,6 +94,10 @@ export type AnnotationType =
   | 'regression'
   | 'fib'
   | 'fibExtension'
+  | 'fibChannel'
+  | 'fibTimeZone'
+  | 'trendFibTime'
+  | 'fibSpeedFan'
   | 'gannFan'
   | 'elliottImpulse'
   | 'elliottCorrection'
@@ -159,7 +172,7 @@ export interface AnnotationStyle {
   italic?: boolean
   /** Caption/label color. Default: the line color (callout and price label: white). */
   textColor?: string
-  /** Trend line, trend angle, and channels: run past these ends to the pane's edge. Default none. */
+  /** Trend line, trend angle, channels, and Fib channel: run past these ends to the pane's edge. Default none. */
   extend?: LineEnds
   /** Trend line and trend angle: arrowheads on these ends. Default none. */
   arrow?: LineEnds
@@ -186,7 +199,10 @@ export interface Annotation {
   locked?: boolean
   /** Hide this drawing from the chart and keep it in saved drawings. Default false. */
   hidden?: boolean
-  /** Fibonacci ratios to hide on this drawing. Omit to show every level. */
+  /**
+   * Level ratios to hide on a drawing with levels (see
+   * `Annotations.fibLevels()`). Omit to show every level.
+   */
   hiddenLevels?: readonly number[]
   /**
    * Who placed the drawing, e.g. `'ai'`, so the host can replace or clear one
