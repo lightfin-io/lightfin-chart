@@ -31,135 +31,207 @@ const item = <Id extends IconName>(
   preset?: ToolPreset,
 ): ToolItem<Id> => ({ tool, icon, title, preset })
 
-/** The left toolbar's tool groups, each a button for its last-used tool and a flyout of the rest. */
+/**
+ * The left toolbar's tool groups. Each is one button plus a flyout, with
+ * section headings inside the flyout — the same grouping TradingView uses.
+ */
 const TOOL_GROUPS = [
   {
     label: 'Lines',
-    items: [
-      item('trendline', 'trendline', 'Trend line'),
-      item('trendline', 'ray', 'Ray', { style: { extend: 'end' } }),
-      item('trendline', 'extendedLine', 'Extended line', {
-        style: { extend: 'both' },
-      }),
-      item('trendline', 'arrow', 'Arrow', { style: { arrow: 'end' } }),
-      item('trendline', 'infoLine', 'Info line', {
-        style: { showStats: true },
-      }),
-      item('trendAngle', 'trendAngle', 'Trend angle'),
-      item('hline', 'hline', 'Horizontal line'),
-      item('hray', 'hray', 'Horizontal ray'),
-      item('vline', 'vline', 'Vertical line'),
-      item('crossline', 'crossline', 'Cross line'),
-    ],
-  },
-  {
-    label: 'Channels',
-    items: [
-      item('channel', 'channel', 'Parallel channel'),
-      item('regression', 'regression', 'Regression trend'),
-      item('flatTopBottom', 'flatTopBottom', 'Flat top/bottom'),
-      item('disjointChannel', 'disjointChannel', 'Disjoint channel'),
-      item('pitchfork', 'pitchfork', 'Pitchfork'),
-      item('pitchfork', 'schiffPitchfork', 'Schiff pitchfork', {
-        style: { pitchfork: 'schiff' },
-      }),
-      item(
-        'pitchfork',
-        'modifiedSchiffPitchfork',
-        'Modified Schiff pitchfork',
-        {
-          style: { pitchfork: 'modifiedSchiff' },
-        },
-      ),
-      item('pitchfork', 'insidePitchfork', 'Inside pitchfork', {
-        style: { pitchfork: 'inside' },
-      }),
+    sections: [
+      {
+        label: 'Lines',
+        items: [
+          item('trendline', 'trendline', 'Trend line'),
+          item('trendline', 'ray', 'Ray', { style: { extend: 'end' } }),
+          item('trendline', 'infoLine', 'Info line', {
+            style: { showStats: true },
+          }),
+          item('trendline', 'extendedLine', 'Extended line', {
+            style: { extend: 'both' },
+          }),
+          item('trendAngle', 'trendAngle', 'Trend angle'),
+          item('hline', 'hline', 'Horizontal line'),
+          item('hray', 'hray', 'Horizontal ray'),
+          item('vline', 'vline', 'Vertical line'),
+          item('crossline', 'crossline', 'Cross line'),
+        ],
+      },
+      {
+        label: 'Channels',
+        items: [
+          item('channel', 'channel', 'Parallel channel'),
+          item('regression', 'regression', 'Regression trend'),
+          item('flatTopBottom', 'flatTopBottom', 'Flat top/bottom'),
+          item('disjointChannel', 'disjointChannel', 'Disjoint channel'),
+        ],
+      },
+      {
+        label: 'Pitchforks',
+        items: [
+          item('pitchfork', 'pitchfork', 'Pitchfork'),
+          item('pitchfork', 'schiffPitchfork', 'Schiff pitchfork', {
+            style: { pitchfork: 'schiff' },
+          }),
+          item(
+            'pitchfork',
+            'modifiedSchiffPitchfork',
+            'Modified Schiff pitchfork',
+            { style: { pitchfork: 'modifiedSchiff' } },
+          ),
+          item('pitchfork', 'insidePitchfork', 'Inside pitchfork', {
+            style: { pitchfork: 'inside' },
+          }),
+        ],
+      },
     ],
   },
   {
     label: 'Fibonacci and Gann',
-    items: [
-      item('fib', 'fib', 'Fib retracement'),
-      item('fibExtension', 'fibExtension', 'Trend-based fib extension'),
-      item('fibChannel', 'fibChannel', 'Fib channel'),
-      item('fibTimeZone', 'fibTimeZone', 'Fib time zone'),
-      item('fibSpeedFan', 'fibSpeedFan', 'Fib speed resistance fan'),
-      item('trendFibTime', 'trendFibTime', 'Trend-based fib time'),
-      item('fibCircles', 'fibCircles', 'Fib circles'),
-      item('fibSpiral', 'fibSpiral', 'Fib spiral'),
-      item('fibSpeedArcs', 'fibSpeedArcs', 'Fib speed resistance arcs'),
-      item('fibWedge', 'fibWedge', 'Fib wedge'),
-      item('pitchfan', 'pitchfan', 'Pitchfan'),
-      item('gannBox', 'gannBox', 'Gann box'),
-      item('gannSquareFixed', 'gannSquareFixed', 'Gann square fixed'),
-      item('gannSquare', 'gannSquare', 'Gann square'),
-      item('gannFan', 'gannFan', 'Gann Fan'),
-    ],
-  },
-  {
-    label: 'Cycles',
-    items: [
-      item('cyclicLines', 'cyclicLines', 'Cyclic lines'),
-      item('timeCycles', 'timeCycles', 'Time cycles'),
-      item('sineLine', 'sineLine', 'Sine line'),
+    sections: [
+      {
+        label: 'Fibonacci',
+        items: [
+          item('fib', 'fib', 'Fib retracement'),
+          item('fibExtension', 'fibExtension', 'Trend-based fib extension'),
+          item('fibChannel', 'fibChannel', 'Fib channel'),
+          item('fibTimeZone', 'fibTimeZone', 'Fib time zone'),
+          item('fibSpeedFan', 'fibSpeedFan', 'Fib speed resistance fan'),
+          item('trendFibTime', 'trendFibTime', 'Trend-based fib time'),
+          item('fibCircles', 'fibCircles', 'Fib circles'),
+          item('fibSpiral', 'fibSpiral', 'Fib spiral'),
+          item('fibSpeedArcs', 'fibSpeedArcs', 'Fib speed resistance arcs'),
+          item('fibWedge', 'fibWedge', 'Fib wedge'),
+          item('pitchfan', 'pitchfan', 'Pitchfan'),
+        ],
+      },
+      {
+        label: 'Gann',
+        items: [
+          item('gannBox', 'gannBox', 'Gann box'),
+          item('gannSquareFixed', 'gannSquareFixed', 'Gann square fixed'),
+          item('gannSquare', 'gannSquare', 'Gann square'),
+          item('gannFan', 'gannFan', 'Gann Fan'),
+        ],
+      },
     ],
   },
   {
     label: 'Patterns',
-    items: [
-      item('xabcd', 'xabcd', 'XABCD pattern'),
-      item('cypher', 'cypher', 'Cypher pattern'),
-      item('headAndShoulders', 'headAndShoulders', 'Head and Shoulders'),
-      item('abcd', 'abcd', 'ABCD pattern'),
-      item('trianglePattern', 'trianglePattern', 'Triangle pattern'),
-      item('threeDrives', 'threeDrives', 'Three drives pattern'),
-      item('elliottImpulse', 'elliottImpulse', 'Elliott Impulse'),
-      item('elliottCorrection', 'elliottCorrection', 'Elliott Correction'),
-      item('elliottTriangle', 'elliottTriangle', 'Elliott Triangle'),
-      item('elliottDoubleCombo', 'elliottDoubleCombo', 'Elliott Double Combo'),
-      item('elliottTripleCombo', 'elliottTripleCombo', 'Elliott Triple Combo'),
+    sections: [
+      {
+        label: 'Chart patterns',
+        items: [
+          item('xabcd', 'xabcd', 'XABCD pattern'),
+          item('cypher', 'cypher', 'Cypher pattern'),
+          item('headAndShoulders', 'headAndShoulders', 'Head and Shoulders'),
+          item('abcd', 'abcd', 'ABCD pattern'),
+          item('trianglePattern', 'trianglePattern', 'Triangle pattern'),
+          item('threeDrives', 'threeDrives', 'Three drives pattern'),
+        ],
+      },
+      {
+        label: 'Elliott waves',
+        items: [
+          item('elliottImpulse', 'elliottImpulse', 'Elliott Impulse'),
+          item('elliottCorrection', 'elliottCorrection', 'Elliott Correction'),
+          item('elliottTriangle', 'elliottTriangle', 'Elliott Triangle'),
+          item(
+            'elliottDoubleCombo',
+            'elliottDoubleCombo',
+            'Elliott Double Combo',
+          ),
+          item(
+            'elliottTripleCombo',
+            'elliottTripleCombo',
+            'Elliott Triple Combo',
+          ),
+        ],
+      },
+      {
+        label: 'Cycles',
+        items: [
+          item('cyclicLines', 'cyclicLines', 'Cyclic lines'),
+          item('timeCycles', 'timeCycles', 'Time cycles'),
+          item('sineLine', 'sineLine', 'Sine line'),
+        ],
+      },
     ],
   },
   {
     label: 'Shapes',
-    items: [
-      item('rectangle', 'rectangle', 'Rectangle'),
-      item('ellipse', 'ellipse', 'Ellipse'),
-      item('triangle', 'triangle', 'Triangle'),
-      item('brush', 'brush', 'Brush'),
-      item('brush', 'highlighter', 'Highlighter', {
-        style: { color: '#ffeb3b66', lineWidth: 12 },
-      }),
+    sections: [
+      {
+        label: 'Brushes',
+        items: [
+          item('brush', 'brush', 'Brush'),
+          item('brush', 'highlighter', 'Highlighter', {
+            style: { color: '#ffeb3b66', lineWidth: 12 },
+          }),
+        ],
+      },
+      {
+        label: 'Arrows',
+        items: [
+          item('trendline', 'arrow', 'Arrow', { style: { arrow: 'end' } }),
+          item('marker', 'arrowUpMark', 'Arrow mark up', { shape: 'arrowUp' }),
+          item('marker', 'arrowDownMark', 'Arrow mark down', {
+            shape: 'arrowDown',
+          }),
+        ],
+      },
+      {
+        label: 'Shapes',
+        items: [
+          item('rectangle', 'rectangle', 'Rectangle'),
+          item('ellipse', 'ellipse', 'Ellipse'),
+          item('triangle', 'triangle', 'Triangle'),
+        ],
+      },
     ],
   },
   {
     label: 'Labels',
-    items: [
-      item('text', 'text', 'Text'),
-      item('callout', 'callout', 'Callout'),
-      item('priceLabel', 'priceLabel', 'Price label'),
-      item('marker', 'arrowUpMark', 'Arrow mark up', { shape: 'arrowUp' }),
-      item('marker', 'arrowDownMark', 'Arrow mark down', {
-        shape: 'arrowDown',
-      }),
-      item('marker', 'flag', 'Flag', { shape: 'flag' }),
+    sections: [
+      {
+        label: 'Text and notes',
+        items: [
+          item('text', 'text', 'Text'),
+          item('callout', 'callout', 'Callout'),
+          item('priceLabel', 'priceLabel', 'Price label'),
+          item('marker', 'flag', 'Flag', { shape: 'flag' }),
+        ],
+      },
     ],
   },
   {
     label: 'Measure',
-    items: [
-      item('longPosition', 'longPosition', 'Long position'),
-      item('shortPosition', 'shortPosition', 'Short position'),
-      item('measure', 'measure', 'Date and price range'),
-      item('priceRange', 'priceRange', 'Price range'),
-      item('dateRange', 'dateRange', 'Date range'),
+    sections: [
+      {
+        label: 'Forecasting',
+        items: [
+          item('longPosition', 'longPosition', 'Long position'),
+          item('shortPosition', 'shortPosition', 'Short position'),
+        ],
+      },
+      {
+        label: 'Measurers',
+        items: [
+          item('priceRange', 'priceRange', 'Price range'),
+          item('dateRange', 'dateRange', 'Date range'),
+          item('measure', 'measure', 'Date and price range'),
+        ],
+      },
     ],
   },
 ]
 
+const groupItems = (group: (typeof TOOL_GROUPS)[number]) =>
+  group.sections.flatMap(section => [...section.items])
+
 /** Drawing toolbar item IDs, including presets such as `ray` and `highlighter`. */
 export type DrawingToolId =
-  (typeof TOOL_GROUPS)[number]['items'][number]['icon']
+  (typeof TOOL_GROUPS)[number]['sections'][number]['items'][number]['icon']
 
 /** Zero or more modifiers followed by one key. `Option` is an alias for `Alt`. */
 export type DrawingToolHotkey = readonly [
@@ -200,8 +272,8 @@ function keyName(key: string): string {
 function resolveHotkeys(overrides: DrawingToolHotkeys | false) {
   const bindings = new Map<string, ToolItem>()
   if (overrides === false) return bindings
-  for (const { items } of TOOL_GROUPS) {
-    for (const it of items) {
+  for (const group of TOOL_GROUPS) {
+    for (const it of groupItems(group)) {
       const override = overrides[it.icon]
       const value =
         override === undefined
@@ -281,8 +353,9 @@ export function createLeftToolbar(
 
   const cursor = button({ icon: 'cursor', title: 'Cursor' }, () => arm(null))
 
-  const groups = TOOL_GROUPS.map(({ label, items: groupItems }) => {
-    const items: ToolItem[] = groupItems
+  const groups = TOOL_GROUPS.map(group => {
+    const { label, sections } = group
+    const items: ToolItem[] = groupItems(group)
     const wrap = el('div', 'lf-tool-group')
     let current = items[0]!
     const main = button({ icon: current.icon, title: labelFor(current) }, () =>
@@ -309,16 +382,20 @@ export function createLeftToolbar(
       more,
       host,
       close =>
-        items.map(it => {
-          const b = menuItem({ label: labelFor(it), icon: it.icon }, () => {
-            close()
-            choose(it)
-          })
-          describeShortcut(b, it)
-          b.setAttribute('aria-pressed', String(it === armed))
-          return b
+        sections.flatMap(section => {
+          const nodes: Node[] = [el('div', 'lf-menu-label', section.label)]
+          for (const it of section.items) {
+            const b = menuItem({ label: labelFor(it), icon: it.icon }, () => {
+              close()
+              choose(it)
+            })
+            describeShortcut(b, it)
+            b.setAttribute('aria-pressed', String(it === armed))
+            nodes.push(b)
+          }
+          return nodes
         }),
-      { side: 'right', label },
+      { side: 'right', label, className: 'lf-menu-draw' },
     )
     // Right-click opens the group too.
     main.addEventListener('contextmenu', e => {

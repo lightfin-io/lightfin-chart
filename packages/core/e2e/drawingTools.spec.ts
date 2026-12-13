@@ -97,7 +97,7 @@ test('a parallel channel is drawn from the toolbar flyout with a drag and a clic
       origin.y + main.top + main.height * fy,
     ] as const
 
-  await page.getByRole('button', { name: 'More channels' }).click()
+  await page.getByRole('button', { name: 'More lines' }).click()
   await page.getByRole('menuitem', { name: 'Parallel channel' }).click()
   await page.mouse.move(...at(0.2, 0.6))
   await page.mouse.down()
@@ -130,7 +130,7 @@ test('channel variants and pitchfork styles are drawn and switched from the tool
       origin.y + main.top + main.height * fy,
     ] as const
   const pick = async (label: string) => {
-    await page.getByRole('button', { name: 'More channels' }).click()
+    await page.getByRole('button', { name: 'More lines' }).click()
     await page.getByRole('menuitem', { name: label, exact: true }).click()
   }
   const dragThenClick = async () => {

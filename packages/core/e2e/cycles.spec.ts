@@ -42,7 +42,7 @@ for (const { title, type, anchors } of tools) {
       ] as const
     const drawings = () => page.evaluate(() => window.drawings.toJSON())
 
-    await page.getByRole('button', { name: 'More cycles' }).click()
+    await page.getByRole('button', { name: 'More patterns' }).click()
     await page.getByRole('menuitem', { name: title, exact: true }).click()
     await page.mouse.click(...at(anchors[0]))
     expect(await drawings()).toEqual([])

@@ -46,6 +46,149 @@ function chartIcon(content: string): string {
   return `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${content}</svg>`
 }
 
+/** Drawing-tool icons: 28×28 filled geometry, shown at 28px on the left toolbar. */
+function drawIcon(inner: string): string {
+  return `<svg viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">${inner}</svg>`
+}
+
+const n = (v: number) => {
+  const s = (Math.round(v * 100) / 100).toFixed(2)
+  return s.replace(/\.?0+$/, '')
+}
+
+/** Hollow vertex: 2.5 outer / 1.5 inner. */
+const ring = (cx: number, cy: number) =>
+  `<path fill-rule="evenodd" d="M${n(cx)} ${n(cy)}m-2.5 0a2.5 2.5 0 1 1 5 0a2.5 2.5 0 1 1-5 0m1 0a1.5 1.5 0 1 1 3 0a1.5 1.5 0 1 1-3 0"/>`
+
+const rings = (...pts: [number, number][]) => pts.map(([x, y]) => ring(x, y)).join('')
+
+/** 1px filled segment, shortened so it meets the rings instead of crossing them. */
+function seg(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  trimStart = 2.6,
+  trimEnd = 2.6,
+  width = 1,
+): string {
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const len = Math.hypot(dx, dy)
+  if (len < trimStart + trimEnd + 0.2) return ''
+  const ux = dx / len
+  const uy = dy / len
+  const px = (-uy * width) / 2
+  const py = (ux * width) / 2
+  const sx = x1 + ux * trimStart
+  const sy = y1 + uy * trimStart
+  const ex = x2 - ux * trimEnd
+  const ey = y2 - uy * trimEnd
+  return `<path d="M${n(sx + px)} ${n(sy + py)}L${n(ex + px)} ${n(ey + py)}L${n(ex - px)} ${n(ey - py)}L${n(sx - px)} ${n(sy - py)}z"/>`
+}
+
+const chain = (pts: [number, number][], closed = false) => {
+  let s = ''
+  for (let i = 0; i < pts.length - 1; i++)
+    s += seg(pts[i]![0], pts[i]![1], pts[i + 1]![0], pts[i + 1]![1])
+  if (closed && pts.length > 2)
+    s += seg(
+      pts[pts.length - 1]![0],
+      pts[pts.length - 1]![1],
+      pts[0]![0],
+      pts[0]![1],
+    )
+  return s
+}
+
+const hbar = (x: number, y: number, w: number) =>
+  `<path d="M${n(x)} ${n(y - 0.5)}h${n(w)}v1h${n(-w)}z"/>`
+
+const vbar = (x: number, y: number, h: number) =>
+  `<path d="M${n(x - 0.5)} ${n(y)}v${n(h)}h1v${n(-h)}z"/>`
+
+const poly = (pts: [number, number][]) =>
+  `<path d="M${pts.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}z"/>`
+
+function rectRing(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  t = 1,
+): string {
+  return `<path fill-rule="evenodd" d="M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}zM${n(x + t)} ${n(y + t)}h${n(w - 2 * t)}v${n(h - 2 * t)}h${n(2 * t - w)}z"/>`
+}
+
+function ellipseRing(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  t = 1,
+): string {
+  const loop = (rxx: number, ryy: number) =>
+    `M${n(cx - rxx)} ${n(cy)}a${n(rxx)} ${n(ryy)} 0 1 1 ${n(rxx * 2)} 0a${n(rxx)} ${n(ryy)} 0 1 1 ${n(-rxx * 2)} 0`
+  return `<path fill-rule="evenodd" d="${loop(rx, ry)}${loop(rx - t, ry - t)}"/>`
+}
+
+function arrowHead(
+  tipX: number,
+  tipY: number,
+  fromX: number,
+  fromY: number,
+  size = 4.2,
+): string {
+  const dx = tipX - fromX
+  const dy = tipY - fromY
+  const len = Math.hypot(dx, dy) || 1
+  const ux = dx / len
+  const uy = dy / len
+  const px = -uy
+  const py = ux
+  const bx = tipX - ux * size
+  const by = tipY - uy * size
+  return poly([
+    [tipX, tipY],
+    [bx + px * size * 0.55, by + py * size * 0.55],
+    [bx - px * size * 0.55, by - py * size * 0.55],
+  ])
+}
+
+/** Original 6-unit-tall letterforms for pattern labels. */
+const LETTERS: Record<string, string> = {
+  W: 'M.3 .4 1.6 5.7 3.15 .4 4.7 5.7 6.2 .4',
+  Y: 'M.3 .4 2.15 3.15 V5.8 M4  .4 2.15 3.15',
+  Z: 'M.3 .5 H5.1 L.3 5.5 H5.1',
+  A: 'M.4 5.7 2.25 .4 4.1 5.7 M1.05 3.65 H3.45',
+  C: 'M4.15 1.15A2.1 2.1 0 1 0 4.15 4.85',
+  E: 'M4.2 .45 H.45 V5.55 H4.2 M.45 3 H3.15',
+  S: 'M4 .95A1.65 1.65 0 0 0 1.15 1.75 1.45 1.45 0 0 0 2.55 3.1 1.45 1.45 0 0 1 3.95 4.45 1.65 1.65 0 0 1 .95 5.2',
+  '1': 'M1.15 1.45 2.35 .4 V5.7',
+  '5': 'M4.2 .45 H.5 V2.55 H2.45A1.65 1.65 0 1 1 .7 5.4',
+}
+
+const letter = (ch: string, x: number, y: number) => {
+  const d = LETTERS[ch]
+  if (!d) return ''
+  return `<path fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="miter" stroke-linecap="square" transform="translate(${n(x)} ${n(y)})" d="${d}"/>`
+}
+
+const ELLIOTT_WAVE: [number, number][] = [
+  [4, 20],
+  [11, 13],
+  [18, 20],
+  [25, 13],
+]
+
+const elliott = (left: string, right: string) =>
+  drawIcon(
+    chain(ELLIOTT_WAVE) +
+      rings(...ELLIOTT_WAVE) +
+      letter(left, 5.2, 1.05) +
+      letter(right, 20.4, 1.05),
+  )
+
 /** Inline SVG icons (static strings; no external assets). */
 export const ICONS = {
   candlestick: chartIcon(`
@@ -136,37 +279,34 @@ export const ICONS = {
   cursor: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M5 2.5v11l3-2.75 2 4.5 2-.9-2-4.4h4z"/>
   </svg>`,
-  trendline: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M5 13l8-8"/>
-    <circle cx="3.75" cy="14.25" r="1.75"/>
-    <circle cx="14.25" cy="3.75" r="1.75"/>
-  </svg>`,
-  infoLine: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M3 13L15 3M10 12h5m-5 3h5"/>
-    <circle cx="3" cy="13" r="1"/>
-    <circle cx="15" cy="3" r="1"/>
-  </svg>`,
-  trendAngle: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M14 4L3 14h12M8 9.5a6.7 6.7 0 0 1 1.7 4.5"/>
-  </svg>`,
-  hline: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M1.5 9h5.75M10.75 9h5.75"/>
-    <circle cx="9" cy="9" r="1.75"/>
-  </svg>`,
-  vline: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M9 1.5v5.75M9 10.75v5.75"/>
-    <circle cx="9" cy="9" r="1.75"/>
-  </svg>`,
-  rectangle: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="2.5" y="4.5" width="13" height="9" rx="1"/>
-  </svg>`,
-  fib: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 3.5h14M2 7h14M2 10.5h14M2 14.5h14"/>
-    <path d="M4 14.5L14 3.5" stroke-dasharray="1.5 2"/>
-  </svg>`,
-  text: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M4 5V3.5h10V5M9 3.5v11M7 14.5h4"/>
-  </svg>`,
+  trendline: drawIcon(
+    seg(6, 22, 22, 6) + rings([6, 22], [22, 6]),
+  ),
+  infoLine: drawIcon(
+    seg(6, 22, 22, 6) +
+      rings([6, 22], [22, 6]) +
+      rectRing(16.5, 17, 9, 7.5, 1),
+  ),
+  trendAngle: drawIcon(
+    seg(6, 22, 22, 6) +
+      hbar(6, 22, 16) +
+      `<path fill="none" stroke="currentColor" stroke-width="1" d="M11.6 22a5.4 5.4 0 0 0-3.6-5.1"/>` +
+      rings([6, 22], [22, 6]),
+  ),
+  hline: drawIcon(hbar(2, 14, 10) + hbar(16, 14, 10) + ring(14, 14)),
+  vline: drawIcon(vbar(14, 2, 10) + vbar(14, 16, 10) + ring(14, 14)),
+  rectangle: drawIcon(
+    rectRing(5, 6, 18, 16, 1) +
+      rings([5, 6], [23, 6], [23, 22], [5, 22]),
+  ),
+  fib: drawIcon(
+    hbar(3, 5, 22) +
+      hbar(3, 11, 19) +
+      hbar(3, 17, 22) +
+      hbar(6, 23, 19) +
+      rings([4, 23], [24, 11]),
+  ),
+  text: drawIcon(`<path d="M6 5h16v2.15h-6.95V24h-2.1V7.15H6z"/>`),
   trash: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M3 5h12M7 5V3.5h4V5M4.5 5l.75 10h7.5l.75-10M7.5 8v4.5M10.5 8v4.5"/>
   </svg>`,
@@ -176,215 +316,351 @@ export const ICONS = {
   redo: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M11.5 4L15 7.5 11.5 11M15 7.5H8a4 4 0 000 8h2"/>
   </svg>`,
-  ray: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M5 13l2.75-2.75M10.25 7.75L16.5 1.5"/>
-    <circle cx="3.75" cy="14.25" r="1.75"/>
-    <circle cx="9" cy="9" r="1.75"/>
-  </svg>`,
-  extendedLine: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M1.5 16.5l3.75-3.75M7.75 10.25l2.5-2.5M12.75 5.25L16.5 1.5"/>
-    <circle cx="6.5" cy="11.5" r="1.6"/>
-    <circle cx="11.5" cy="6.5" r="1.6"/>
-  </svg>`,
-  arrow: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M3 15L14.5 3.5M8.5 3.5h6v6"/>
-  </svg>`,
-  hray: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M5.25 9H16.5"/>
-    <circle cx="3.5" cy="9" r="1.75"/>
-  </svg>`,
-  crossline: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M1.5 9h5.75M10.75 9h5.75M9 1.5v5.75M9 10.75v5.75"/>
-    <circle cx="9" cy="9" r="1.75"/>
-  </svg>`,
-  channel: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 10.5L16 3.5M2 15.5L16 8.5"/>
-    <path d="M2 13L16 6" stroke-dasharray="1.5 2"/>
-  </svg>`,
-  regression: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 9L16 2.5M2 15.5L16 9"/>
-    <path d="M2 12.25L16 5.75" stroke-dasharray="1.5 2"/>
-    <circle cx="5" cy="12" r=".6" fill="currentColor"/>
-    <circle cx="12" cy="8" r=".6" fill="currentColor"/>
-  </svg>`,
-  flatTopBottom: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 3.5l14 7M2 14.5h14"/>
-  </svg>`,
-  disjointChannel: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 4.5l14 2.5M2 15l14-5"/>
-  </svg>`,
-  pitchfork: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M4 9h12.5M8 4.5h8.5M8 13.5h8.5M8 4.5v9"/>
-    <circle cx="2.75" cy="9" r="1.25"/>
-  </svg>`,
-  schiffPitchfork: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M5.5 9h11M8 4.5h8.5M8 13.5h8.5M8 4.5v9"/>
-    <path d="M4.25 10.5v4" stroke-dasharray="1.5 2"/>
-    <circle cx="4.25" cy="9" r="1.25"/>
-  </svg>`,
-  modifiedSchiffPitchfork: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M6.25 9h10.25M8 4.5h8.5M8 13.5h8.5M8 4.5v9"/>
-    <path d="M4.3 10.1 2 14.5" stroke-dasharray="1.5 2"/>
-    <circle cx="5" cy="9" r="1.25"/>
-  </svg>`,
-  insidePitchfork: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M7.25 9h9.25M10 5.5h6.5M10 12.5h6.5M10 5.5v7"/>
-    <path d="M2 15l3.1-4.9" stroke-dasharray="1.5 2"/>
-    <circle cx="6" cy="9" r="1.25"/>
-  </svg>`,
-  fibExtension: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M8.5 3.5H16M8.5 7H16M8.5 10.5H16M8.5 14.5H16"/>
-    <path d="M2 14.5L4.5 5 7 12" stroke-dasharray="1.5 2"/>
-  </svg>`,
-  fibChannel: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 7.5 16 2M2 11.5 16 6M2 13.75 16 8.25M2 16.5 16 11"/>
-  </svg>`,
-  fibTimeZone: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 2.5v13M4 2.5v13M6.5 2.5v13M10.5 2.5v13M16 2.5v13"/>
-  </svg>`,
-  fibSpeedFan: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 16 16 2M2 16l14-5M2 16l14-9M2 16 7 2M2 16l9-14"/>
-  </svg>`,
-  trendFibTime: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M8 2.5v13M11 2.5v13M16 2.5v13"/>
-    <path d="M2 14 4 5l2 6" stroke-dasharray="1.5 2"/>
-  </svg>`,
-  fibCircles: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="9" cy="9" r="7"/>
-    <circle cx="9" cy="9" r="4.5"/>
-    <circle cx="9" cy="9" r="2"/>
-  </svg>`,
-  fibSpiral: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M9.5 9a1 1 0 0 1-2 0 2 2 0 0 1 2-2 3 3 0 0 1 3 3 4.5 4.5 0 0 1-4.5 4.5A6 6 0 0 1 2 8.5 7 7 0 0 1 9 1.5"/>
-  </svg>`,
-  fibSpeedArcs: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 14.5a7 7 0 0 1 14 0M4.5 14.5a4.5 4.5 0 0 1 9 0M7 14.5a2 2 0 0 1 4 0"/>
-    <path d="M9 14.5 14 4" stroke-dasharray="1.5 2"/>
-  </svg>`,
-  fibWedge: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 15 16 9M2 15 11 3"/>
-    <path d="M15.2 9.3a14 14 0 0 0-4.6-5.8M10.3 11.3a8.5 8.5 0 0 0-2.7-4M6.4 13a4 4 0 0 0-1.2-2"/>
-  </svg>`,
-  pitchfan: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 9h14.5M2 9l14.5-6M2 9l14.5 6M2 9l14.5-3M2 9l14.5 3M13 4.5v9"/>
-  </svg>`,
-  gannFan: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 16 8 2M2 16 12 2M2 16 16 2M2 16l14-10M2 16l14-6"/>
-  </svg>`,
-  gannBox: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="2" y="3" width="14" height="12"/>
-    <path d="M2 6h14M2 9h14M2 12h14M5.5 3v12M9 3v12M12.5 3v12" stroke-width="0.8"/>
-  </svg>`,
-  gannSquareFixed: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="2" y="2" width="14" height="14"/>
-    <path d="M2 16 16 2M2 16l14-7M2 16 9 2M2 9a7 7 0 0 1 7 7" stroke-width="0.8"/>
-    <circle cx="16" cy="2" r="1.3" fill="currentColor" stroke="none"/>
-  </svg>`,
-  gannSquare: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="2" y="2" width="14" height="14"/>
-    <path d="M2 16 16 2M2 16l14-7M2 16 9 2M2 9a7 7 0 0 1 7 7M2 5.5a10.5 10.5 0 0 1 10.5 10.5" stroke-width="0.8"/>
-  </svg>`,
-  cyclicLines: chartIcon(`
-    <path d="M4 2.8v12.4M9 2.8v12.4M14 2.8v12.4"/>
-    <circle cx="4" cy="12.4" r="1.25"/><circle cx="9" cy="7.2" r="1.25"/>`),
-  timeCycles: chartIcon(`
-    <path d="M4 2.8h5v12.4H4z" fill="currentColor" fill-opacity=".28" stroke="none"/>
-    <path d="M4 2.8v12.4M9 2.8v12.4M14 2.8v12.4"/>
-    <circle cx="4" cy="12.4" r="1.25"/><circle cx="9" cy="7.2" r="1.25"/>`),
-  sineLine: chartIcon(`
-    <path d="M2 12.2c1.5 0 1.5-7.4 3.8-7.4s2.3 10.4 4.6 10.4 2.3-8 4.6-8"/>
-    <circle cx="2" cy="12.2" r="1.25"/><circle cx="5.8" cy="4.8" r="1.25"/>`),
-  elliottImpulse: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m1.5 15 3-5 2.5 2.5L11 5l2.5 2.5L16.5 2"/>
-  </svg>`,
-  elliottCorrection: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m2 3 5 8 4-4 5 8"/>
-  </svg>`,
-  elliottTriangle: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m1.5 3 3 12 3-9 3 7 3-5 3 3"/>
-  </svg>`,
-  elliottDoubleCombo: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m1.5 3 3.5 5 2-2 3 5 2.5-2 4 7"/>
-  </svg>`,
-  elliottTripleCombo: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m1.5 3 2.5 4 1.5-1.5 2 4 2-2 2 4 1.5-1.5 3 6"/>
-  </svg>`,
-  headAndShoulders: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m1.5 12 2-5L6 12l3-9 3 9 2.5-5 2 5"/>
-    <path d="M6 12h6" stroke-dasharray="1.5 2"/>
-  </svg>`,
-  xabcd: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 14 5.5 4 9 10.5 12 6l4 9"/>
-    <path d="M2 14l7-3.5 7 4.5" stroke-dasharray="1.5 2"/>
-  </svg>`,
-  cypher: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 13 5 7l3 3 4-7 4 10"/>
-    <path d="M2 13 12 3" stroke-dasharray="1.5 2"/>
-  </svg>`,
-  abcd: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 14 7 5l3 5 6-8"/>
-    <path d="m2 14 8-4M7 5l9-3" stroke-dasharray="1.5 2"/>
-  </svg>`,
-  trianglePattern: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m2 4 4 10 4-7 4 5"/>
-    <path d="m2 4 12 4.5M6 14l8-2" stroke-dasharray="1.5 2"/>
-  </svg>`,
-  threeDrives: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="m1.5 15 3-5 2 2 3.5-6 2 2 4.5-6"/>
-  </svg>`,
-  ellipse: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <ellipse cx="9" cy="9" rx="6.75" ry="4.75"/>
-  </svg>`,
-  triangle: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M9 3l6.75 11.5H2.25z"/>
-  </svg>`,
-  brush: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2.5 13.5c2-3 3-6.5 5-6.5s1.5 5 3.5 5 2.5-5 4.5-7"/>
-  </svg>`,
-  highlighter: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M3 13c2.5-2.5 4.5-4 7-4s3 1 5-1.5" stroke-width="4" stroke-opacity=".4"/>
-    <path d="M3 13c2.5-2.5 4.5-4 7-4s3 1 5-1.5"/>
-  </svg>`,
-  callout: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M4 3h10.5a1 1 0 011 1v5.5a1 1 0 01-1 1H9L5 14.5v-4H4a1 1 0 01-1-1V4a1 1 0 011-1z"/>
-  </svg>`,
-  priceLabel: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M2 9l3.75-4.5h10v9h-10z"/>
-    <circle cx="6" cy="9" r=".9" fill="currentColor"/>
-  </svg>`,
-  arrowUpMark: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M9 2.5L14 8h-3v7.5H7V8H4z"/>
-  </svg>`,
-  arrowDownMark: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M9 15.5L14 10h-3V2.5H7V10H4z"/>
-  </svg>`,
-  flag: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M4.5 16V2.5M4.5 3h9.5l-3 3 3 3H4.5"/>
-  </svg>`,
-  longPosition: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="2.5" y="2.5" width="13" height="13" rx="1"/>
-    <path d="M2.5 11h13M9 8.5V5M7 7l2-2 2 2"/>
-  </svg>`,
-  shortPosition: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <rect x="2.5" y="2.5" width="13" height="13" rx="1"/>
-    <path d="M2.5 7h13M9 9.5V13M7 11l2 2 2-2"/>
-  </svg>`,
-  measure: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M9 2.5v13M2.5 9h13M6.75 4.75L9 2.5l2.25 2.25M13.25 6.75L15.5 9l-2.25 2.25"/>
-  </svg>`,
-  priceRange: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M3 3h12M3 15h12M9 5v8M7 7l2-2 2 2M7 11l2 2 2-2"/>
-  </svg>`,
-  dateRange: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M3 3v12M15 3v12M5 9h8M7 7 5 9l2 2M11 7l2 2-2 2"/>
-  </svg>`,
+  ray: drawIcon(
+    seg(6, 22, 14, 14) +
+      seg(14, 14, 25, 3, 2.6, 0) +
+      rings([6, 22], [14, 14]),
+  ),
+  extendedLine: drawIcon(
+    seg(2, 26, 10, 18, 0, 2.6) +
+      seg(10, 18, 18, 10) +
+      seg(18, 10, 26, 2, 2.6, 0) +
+      rings([10, 18], [18, 10]),
+  ),
+  arrow: drawIcon(
+    seg(6, 22, 21, 7, 2.6, 3.4) +
+      arrowHead(22.5, 5.5, 6, 22, 4.4) +
+      ring(6, 22),
+  ),
+  hray: drawIcon(hbar(8.5, 14, 17.5) + ring(6, 14)),
+  crossline: drawIcon(
+    hbar(2, 14, 10) +
+      hbar(16, 14, 10) +
+      vbar(14, 2, 10) +
+      vbar(14, 16, 10) +
+      ring(14, 14),
+  ),
+  channel: drawIcon(
+    seg(7, 19, 19, 7) +
+      seg(11, 24, 20, 15) +
+      seg(20, 15, 25, 10, 2.6, 0) +
+      rings([19, 7], [7, 19], [20, 19]),
+  ),
+  regression: drawIcon(
+    seg(6, 19, 22, 10) +
+      seg(5, 12, 23, 3, 0, 0) +
+      seg(5, 25, 23, 16, 0, 0) +
+      rings([6, 19], [22, 10]),
+  ),
+  flatTopBottom: drawIcon(
+    seg(6, 13, 22, 6) +
+      seg(6, 22, 22, 22) +
+      rings([6, 22], [6, 13], [22, 22], [22, 6]),
+  ),
+  disjointChannel: drawIcon(
+    seg(6, 11, 22, 5) +
+      seg(6, 18, 22, 23) +
+      rings([6, 11], [22, 5], [6, 18], [22, 23]),
+  ),
+  pitchfork: drawIcon(
+    seg(6, 12, 23, 4) +
+      seg(6, 22, 23, 13) +
+      seg(16, 22, 25, 18, 2.6, 0) +
+      seg(6, 12, 6, 22) +
+      rings([6, 22], [6, 12], [16, 22]),
+  ),
+  schiffPitchfork: drawIcon(
+    seg(8, 12, 23, 4) +
+      seg(6, 22, 23, 13) +
+      seg(16, 22, 25, 18, 2.6, 0) +
+      seg(8, 12, 6, 22) +
+      seg(6, 22, 4, 25, 2.6, 0, 1) +
+      rings([8, 12], [16, 22], [4, 22]),
+  ),
+  modifiedSchiffPitchfork: drawIcon(
+    seg(9, 12, 23, 5) +
+      seg(6, 22, 23, 14) +
+      seg(16, 22, 25, 19, 2.6, 0) +
+      seg(9, 12, 6, 22) +
+      rings([6, 22], [9, 12], [16, 22]),
+  ),
+  insidePitchfork: drawIcon(
+    seg(11, 14, 23, 6) +
+      seg(6, 22, 23, 14) +
+      seg(18, 22, 25, 19, 2.6, 0) +
+      seg(11, 14, 6, 22) +
+      rings([6, 22], [11, 14], [18, 22]),
+  ),
+  fibExtension: drawIcon(
+    hbar(4, 25, 21) +
+      hbar(4, 21, 21) +
+      hbar(7, 17, 18) +
+      seg(5, 16, 5, 10, 0, 2.6) +
+      seg(5, 10, 18, 5) +
+      rings([18, 5], [5, 10], [5, 16]),
+  ),
+  fibChannel: drawIcon(
+    seg(6, 13, 22, 4) +
+      seg(6, 20, 22, 11) +
+      seg(6, 23, 22, 14, 0, 0) +
+      rings([6, 13], [6, 20], [22, 4]),
+  ),
+  fibTimeZone: drawIcon(
+    vbar(6, 4, 17) +
+      vbar(11, 4, 17) +
+      vbar(17, 4, 17) +
+      vbar(24, 4, 17) +
+      rings([6, 21], [11, 21]),
+  ),
+  fibSpeedFan: drawIcon(
+    seg(5, 23, 5, 5, 2.6, 0) +
+      seg(5, 23, 23, 23, 2.6, 0) +
+      seg(5, 23, 23, 11) +
+      seg(5, 23, 14, 5, 2.6, 0) +
+      rings([5, 23], [17, 11]),
+  ),
+  trendFibTime: drawIcon(
+    vbar(12, 4, 18) +
+      vbar(17, 4, 18) +
+      vbar(24, 4, 18) +
+      seg(5, 10, 10, 23) +
+      rings([5, 10], [10, 23], [17, 23]),
+  ),
+  fibCircles: drawIcon(
+    ellipseRing(14, 14, 10, 10, 1) +
+      ellipseRing(14, 14, 6.5, 6.5, 1) +
+      ellipseRing(14, 14, 3.2, 3.2, 1) +
+      rings([22, 7], [7, 22]),
+  ),
+  fibSpiral: (() => {
+    const pts: [number, number][] = []
+    const cx = 13.5
+    const cy = 15
+    for (let i = 0; i <= 42; i++) {
+      const t = i / 42
+      const ang = t * Math.PI * 2.35 + Math.PI * 0.85
+      const r = 1.1 + t * 10.8
+      pts.push([cx + Math.cos(ang) * r, cy + Math.sin(ang) * r])
+    }
+    let d = ''
+    for (let i = 0; i < pts.length - 1; i++)
+      d += seg(pts[i]![0], pts[i]![1], pts[i + 1]![0], pts[i + 1]![1], 0, 0, 1.15)
+    return drawIcon(d + rings([13.5, 16.5], [19.5, 10.5]))
+  })(),
+  fibSpeedArcs: drawIcon(
+    `<path fill-rule="evenodd" d="M4 23a10 10 0 0 1 20 0h-1a9 9 0 0 0-18 0zm3 0a7 7 0 0 1 14 0h-1a6 6 0 0 0-12 0zm3 0a4 4 0 0 1 8 0h-1a3 3 0 0 0-6 0z"/>` +
+      rings([14, 10], [14, 19]),
+  ),
+  fibWedge: drawIcon(
+    seg(6, 23, 23, 23) +
+      seg(6, 23, 6, 6) +
+      `<path fill-rule="evenodd" d="M23 23A17 17 0 0 0 6 6v1a16 16 0 0 1 16 16zm-6 0A11 11 0 0 0 6 12v1a10 10 0 0 1 10 10z"/>` +
+      rings([6, 6], [23, 23], [6, 23]),
+  ),
+  pitchfan: drawIcon(
+    seg(6, 22, 23, 6) +
+      seg(6, 22, 23, 22) +
+      seg(6, 22, 23, 14) +
+      seg(8, 10, 18, 20) +
+      rings([6, 22], [8, 10], [18, 20]),
+  ),
+  gannFan: drawIcon(
+    seg(6, 22, 12, 4, 2.6, 0) +
+      seg(6, 22, 16, 4, 2.6, 0) +
+      seg(6, 22, 24, 4, 2.6, 0) +
+      seg(6, 22, 24, 12, 2.6, 0) +
+      seg(6, 22, 24, 17, 2.6, 0) +
+      rings([6, 22], [16, 13]),
+  ),
+  gannBox: drawIcon(
+    rectRing(4, 4, 20, 20, 1) +
+      hbar(4, 9, 20) +
+      hbar(4, 14, 20) +
+      hbar(4, 19, 20) +
+      vbar(9, 4, 20) +
+      vbar(14, 4, 20) +
+      vbar(19, 4, 20) +
+      rings([4, 24], [24, 4]),
+  ),
+  gannSquareFixed: drawIcon(
+    rectRing(4, 4, 20, 20, 1) +
+      seg(4, 24, 24, 4, 0, 2.6) +
+      seg(4, 24, 24, 14, 0, 0) +
+      `<path fill-rule="evenodd" d="M4 14a10 10 0 0 1 10 10h-1a9 9 0 0 0-9-9z"/>` +
+      ring(24, 4),
+  ),
+  gannSquare: drawIcon(
+    rectRing(4, 4, 20, 20, 1) +
+      seg(4, 24, 24, 4) +
+      seg(4, 24, 24, 14, 0, 0) +
+      `<path fill-rule="evenodd" d="M4 14a10 10 0 0 1 10 10h-1a9 9 0 0 0-9-9z"/>` +
+      rings([4, 24], [24, 4]),
+  ),
+  cyclicLines: drawIcon(
+    vbar(6, 4, 9) +
+      vbar(6, 16.5, 8) +
+      vbar(12, 4, 20) +
+      vbar(23, 4, 20) +
+      rings([6, 14], [12, 14]),
+  ),
+  timeCycles: drawIcon(
+    `<path fill-rule="evenodd" d="M3 15a6 6 0 0 1 12 0h-1a5 5 0 0 0-10 0zm10 0a6 6 0 0 1 12 0h-1a5 5 0 0 0-10 0z"/>` +
+      rings([9, 18], [19, 18]),
+  ),
+  sineLine: (() => {
+    const pts: [number, number][] = []
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24
+      pts.push([3 + t * 22, 14 - Math.sin(t * Math.PI * 2) * 8])
+    }
+    let d = ''
+    for (let i = 0; i < pts.length - 1; i++)
+      d += seg(pts[i]![0], pts[i]![1], pts[i + 1]![0], pts[i + 1]![1], 0, 0, 1.15)
+    return drawIcon(d + rings([9.5, 7.5], [19.5, 21]))
+  })(),
+  elliottImpulse: elliott('1', '5'),
+  elliottCorrection: elliott('A', 'C'),
+  elliottTriangle: elliott('A', 'E'),
+  elliottDoubleCombo: elliott('W', 'Y'),
+  elliottTripleCombo: elliott('W', 'Z'),
+  headAndShoulders: (() => {
+    const pts: [number, number][] = [
+      [3, 23],
+      [6, 11],
+      [10, 18],
+      [14, 5],
+      [18, 18],
+      [22, 11],
+      [25, 23],
+    ]
+    return drawIcon(chain(pts) + seg(10, 18, 18, 18) + rings(...pts))
+  })(),
+  xabcd: (() => {
+    const pts: [number, number][] = [
+      [5, 22],
+      [9, 6],
+      [13, 13],
+      [21, 7],
+      [24, 20],
+    ]
+    return drawIcon(chain(pts) + rings(...pts))
+  })(),
+  cypher: (() => {
+    const pts: [number, number][] = [
+      [5, 22],
+      [9, 6],
+      [13, 13],
+      [21, 7],
+      [24, 20],
+    ]
+    return drawIcon(chain(pts) + rings(...pts) + letter('C', 1.2, 20.2))
+  })(),
+  abcd: (() => {
+    const a: [number, number] = [5, 22]
+    const b: [number, number] = [8, 8]
+    const c: [number, number] = [20, 21]
+    const d: [number, number] = [23, 6]
+    return drawIcon(
+      seg(a[0], a[1], b[0], b[1]) +
+        seg(b[0], b[1], c[0], c[1]) +
+        seg(c[0], c[1], d[0], d[1]) +
+        seg(a[0], a[1], c[0], c[1]) +
+        rings(a, b, c, d),
+    )
+  })(),
+  trianglePattern: (() => {
+    const pts: [number, number][] = [
+      [3, 22],
+      [10, 5],
+      [12, 18],
+      [19, 9],
+      [24, 16],
+    ]
+    return drawIcon(chain(pts) + seg(3, 22, 24, 16) + rings(...pts))
+  })(),
+  threeDrives: (() => {
+    const pts: [number, number][] = [
+      [3, 18],
+      [7, 6],
+      [10, 16],
+      [15, 4],
+      [18, 13],
+      [25, 3],
+    ]
+    return drawIcon(
+      chain(pts) +
+        seg(3, 22, 25, 24, 0, 0) +
+        rings(...pts, [3, 22], [25, 24]),
+    )
+  })(),
+  ellipse: drawIcon(
+    ellipseRing(14, 14, 11, 8, 1) +
+      rings([14, 6], [25, 14], [14, 22], [3, 14]),
+  ),
+  triangle: drawIcon(
+    `<path fill-rule="evenodd" d="M6 6v16h16L6 6zm1 2.4L20.2 21H7z"/>` +
+      rings([6, 6], [6, 22], [22, 22]),
+  ),
+  brush: drawIcon(
+    `<path d="M16.8 3.2l4 4-7.2 7.2-4-4zM12.8 15.2c-1.8 2.6-4.4 4.2-8.4 4.2H3v-1.4c0-4 1.6-6.6 4.2-8.4z"/>`,
+  ),
+  highlighter: drawIcon(
+    `<path d="M15.2 2.4l6.4 6.4-8.2 8.2-2.2-2.2 1.1-1.1-2.2-2.2-1.1 1.1-2.2-2.2zM8.4 16.2l-5.2 5.2 3.4 1.3 5.2-5.2z"/>`,
+  ),
+  callout: drawIcon(
+    `<path fill-rule="evenodd" d="M5 5h18v12H10l-5 5V5zm1 1v13.2L8.8 16H22V6z"/>`,
+  ),
+  priceLabel: drawIcon(
+    `<path fill-rule="evenodd" d="M7 5h16v14H7l-4-7 4-7zm.6 1.1L4.5 12l3.1 5.9H22V6.1z"/>` +
+      ring(7, 22),
+  ),
+  arrowUpMark: drawIcon(
+    `<path d="M14 3.2l8 8.2h-5v13.2h-6V11.4H6z"/>`,
+  ),
+  arrowDownMark: drawIcon(
+    `<path d="M14 24.8l8-8.2h-5V3.4h-6v13.2H6z"/>`,
+  ),
+  flag: drawIcon(
+    `<path d="M6 3.2h1.2v21.6H6zm1.2.6h14.2L16.4 10l5 6.2H7.2z"/>`,
+  ),
+  longPosition: drawIcon(
+    hbar(8, 5, 17) +
+      hbar(5, 14, 20) +
+      hbar(8, 23, 17) +
+      `<path d="M14 9.5h1v3.5h3.5v1H14z"/>` +
+      rings([6, 5], [6, 23]),
+  ),
+  shortPosition: drawIcon(
+    hbar(8, 5, 17) +
+      hbar(5, 14, 20) +
+      hbar(8, 23, 17) +
+      letter('S', 13.4, 8.4) +
+      rings([6, 5], [6, 23]),
+  ),
+  measure: drawIcon(
+    `<path fill-rule="evenodd" d="M5 5h18v18H5V5zm1 1v16h16V6z"/>` +
+      rings([5, 23], [23, 5]),
+  ),
+  priceRange: drawIcon(
+    vbar(14, 5, 18) +
+      arrowHead(14, 4.2, 14, 14, 3.6) +
+      arrowHead(14, 23.8, 14, 14, 3.6) +
+      rings([7, 24], [22, 5]),
+  ),
+  dateRange: drawIcon(
+    hbar(5, 14, 18) +
+      arrowHead(4.2, 14, 14, 14, 3.6) +
+      arrowHead(23.8, 14, 14, 14, 3.6) +
+      rings([5, 22], [24, 7]),
+  ),
   magnet: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M4 2.5v6.5a5 5 0 0010 0V2.5h-3V9a2 2 0 01-4 0V2.5zM4 5.5h3M11 5.5h3"/>
   </svg>`,
-  stayDrawing: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M3 15l.75-3L11 4.75 13.25 7 6 14.25zM9.5 6.25l2.25 2.25"/>
-    <path d="M12.5 15.5a3 3 0 003-3"/>
-  </svg>`,
+  stayDrawing: drawIcon(
+    `<path d="M4.2 23.2l1.4-4.6 10.2-10.2 3.4 3.4-10.2 10.2zM16.2 7.2l3.4 3.4 2.2-2.2-3.4-3.4z"/>` +
+      `<path fill-rule="evenodd" d="M18.2 16.2h7.2v7.6h-7.2zm1 1.1v5.4h5.2v-5.4z"/>` +
+      `<path d="M20.2 16.2v-1.6a1.8 1.8 0 0 1 3.6 0v1.6h-1.1v-1.6a.7.7 0 0 0-1.4 0v1.6z"/>`,
+  ),
   lock: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <rect x="3.75" y="8" width="10.5" height="7.5" rx="1.25"/>
     <path d="M6 8V5.75a3 3 0 016 0V8"/>

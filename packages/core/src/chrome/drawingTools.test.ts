@@ -104,6 +104,16 @@ it('applies hotkey overrides, clears replaced labels, and removes the listener o
         b.textContent?.trim(),
       ),
     ).toContain('Vertical line')
+    expect(
+      Array.from(host.querySelectorAll('.lf-menu-label'), el =>
+        el.textContent?.trim(),
+      ),
+    ).toEqual(['Lines', 'Channels', 'Pitchforks'])
+    expect(host.querySelector('[title="More channels"]')).toBeNull()
+    expect(host.querySelector('[title="More cycles"]')).toBeNull()
+    expect(
+      host.querySelectorAll('.lf-toolbar-left .lf-tool-group'),
+    ).toHaveLength(6)
   } finally {
     chrome.dispose()
     annotations.dispose()

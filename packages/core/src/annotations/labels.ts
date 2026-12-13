@@ -6,10 +6,10 @@ import { distToSegment, inBox } from './geometry'
 // Marker geometry, CSS px: an arrow's tip sits GAP off its point, then a
 // HEAD-tall head and a SHAFT-long stem.
 const MARKER_GAP = 4
-const MARKER_HEAD = 8
-const MARKER_HALF = 6
-const MARKER_SHAFT = 8
-const MARKER_STEM = 2
+const MARKER_HEAD = 12
+const MARKER_HALF = 9
+const MARKER_SHAFT = 12
+const MARKER_STEM = 3
 const MARKER_RADIUS = 5
 // A flag: a POLE-tall pole up from its point, a FLAG_W × FLAG_H flag on top.
 const FLAG_POLE = 20
