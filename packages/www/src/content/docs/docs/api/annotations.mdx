@@ -105,6 +105,15 @@ freehand stroke sampled along a drag. Markers take a `shape` —
   either corner resizes it along its diagonal. The ratio lives in the anchors,
   so zooming the price scale stretches it like any other drawing.
   [Gann square reference](https://www.tradingview.com/support/solutions/43000518149-gann-square-drawing-tool/)
+- `cyclicLines` draws vertical lines spaced by the bars between its anchors,
+  starting at the earlier one and repeating to the right edge of the pane.
+  `timeCycles` uses that same spacing and shades every other interval.
+  `sineLine` puts an extremum on each anchor, half a period apart, and draws
+  the wave from the earlier anchor rightward. Repeats and wave samples stay
+  inside the visible pane, at most one per pixel.
+  [Cyclic lines reference](https://www.tradingview.com/support/solutions/43000518161-cyclic-lines-drawing-tool/)
+  [Time cycles reference](https://www.tradingview.com/support/solutions/43000791682-time-cycles-drawing-tool/)
+  [Sine line reference](https://www.tradingview.com/support/solutions/43000791685-sine-line-drawing-tool/)
 - `elliottImpulse` and `elliottCorrection` take the start of the sequence
   followed by each wave endpoint. The endpoints are labelled 1–5 and A–C,
   respectively. [Elliott Wave reference](https://www.elliottwave.com/free/introduction-to-the-wave-principle/)

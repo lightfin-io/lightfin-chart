@@ -284,6 +284,16 @@ export const ICONS = {
     <rect x="2" y="2" width="14" height="14"/>
     <path d="M2 16 16 2M2 16l14-7M2 16 9 2M2 9a7 7 0 0 1 7 7M2 5.5a10.5 10.5 0 0 1 10.5 10.5" stroke-width="0.8"/>
   </svg>`,
+  cyclicLines: chartIcon(`
+    <path d="M4 2.8v12.4M9 2.8v12.4M14 2.8v12.4"/>
+    <circle cx="4" cy="12.4" r="1.25"/><circle cx="9" cy="7.2" r="1.25"/>`),
+  timeCycles: chartIcon(`
+    <path d="M4 2.8h5v12.4H4z" fill="currentColor" fill-opacity=".28" stroke="none"/>
+    <path d="M4 2.8v12.4M9 2.8v12.4M14 2.8v12.4"/>
+    <circle cx="4" cy="12.4" r="1.25"/><circle cx="9" cy="7.2" r="1.25"/>`),
+  sineLine: chartIcon(`
+    <path d="M2 12.2c1.5 0 1.5-7.4 3.8-7.4s2.3 10.4 4.6 10.4 2.3-8 4.6-8"/>
+    <circle cx="2" cy="12.2" r="1.25"/><circle cx="5.8" cy="4.8" r="1.25"/>`),
   elliottImpulse: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="m1.5 15 3-5 2.5 2.5L11 5l2.5 2.5L16.5 2"/>
   </svg>`,

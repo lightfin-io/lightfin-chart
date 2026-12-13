@@ -1507,6 +1507,97 @@ describe('tool hit-testing', () => {
     expect(hitAnnotation(r, { x: 25, y: 250 })).toBe(false)
   })
 
+  it('repeats cycle lines to the right of the earlier anchor and shades every other time cycle', () => {
+    const pane = { left: 0, top: 0, width: 500, height: 300 }
+    const lines = resolved('cyclicLines', [
+      { x: 100, y: 40 },
+      { x: 140, y: 80 },
+    ])
+    const hit = (x: number) => TOOLS.cyclicLines.hit(lines, { x, y: 10 })
+    expect([hit(100), hit(180), hit(160), hit(60)]).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ])
+
+    const cycles = resolved('timeCycles', [
+      { x: 100, y: 40 },
+      { x: 140, y: 80 },
+    ])
+    const band = (x: number) => TOOLS.timeCycles.hit(cycles, { x, y: 10 })
+    expect([band(120), band(160), band(190), band(50)]).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ])
+
+    const dense = resolved('cyclicLines', [
+      { x: 10, y: 40 },
+      { x: 10.2, y: 80 },
+    ])
+    let segments = 0
+    const ctx = {
+      beginPath() {},
+      moveTo() {},
+      lineTo() {
+        segments++
+      },
+      stroke() {},
+      setLineDash() {},
+      save() {},
+      restore() {},
+    } as unknown as CanvasRenderingContext2D
+    TOOLS.cyclicLines.draw(ctx, dense, {
+      pane,
+      dpr: 1,
+      theme: DEFAULT_THEME,
+      barWidth: 10,
+      formatPrice: String,
+    })
+    expect(segments).toBeGreaterThan(0)
+    expect(segments).toBeLessThanOrEqual(pane.width + 1)
+  })
+
+  it('puts sine extrema on the anchors and samples at most once per pixel', () => {
+    const wave = resolved('sineLine', [
+      { x: 0, y: 100 },
+      { x: 40, y: 40 },
+    ])
+    const on = (x: number, y: number) => TOOLS.sineLine.hit(wave, { x, y })
+    expect(on(0, 100)).toBe(true)
+    expect(on(40, 40)).toBe(true)
+    expect(on(80, 100)).toBe(true)
+    expect(on(20, 70)).toBe(true)
+    expect(on(20, 10)).toBe(false)
+    expect(on(-30, 100)).toBe(false)
+
+    let samples = 0
+    const ctx = {
+      beginPath() {},
+      moveTo() {},
+      lineTo() {
+        samples++
+      },
+      rect() {},
+      clip() {},
+      stroke() {},
+      setLineDash() {},
+      save() {},
+      restore() {},
+    } as unknown as CanvasRenderingContext2D
+    TOOLS.sineLine.draw(ctx, wave, {
+      pane: { left: 0, top: 0, width: 500, height: 300 },
+      dpr: 1,
+      theme: DEFAULT_THEME,
+      barWidth: 8,
+      formatPrice: String,
+    })
+    expect(samples).toBeLessThanOrEqual(500)
+    expect(samples).toBeGreaterThan(100)
+  })
+
   it('grabs a horizontal ray only from its point rightwards', () => {
     const r = resolved('hray', [{ x: 100, y: 50 }])
     expect(TOOLS.hray.hit(r, { x: 400, y: 52 })).toBe(true)

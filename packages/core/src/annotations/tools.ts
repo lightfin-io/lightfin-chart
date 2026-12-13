@@ -1,3 +1,4 @@
+import { CYCLE_TOOLS } from './cycles'
 import type { DrawEnv, Resolved, ToolSpec } from './draw'
 import { clearLabelBox, fillLabel, labelBox } from './draw'
 import { FIB_TOOLS } from './fib'
@@ -21,6 +22,7 @@ export const TOOLS: Record<AnnotationType, ToolSpec> = {
   ...FIB_TOOLS,
   ...FIB_CURVE_TOOLS,
   ...GANN_TOOLS,
+  ...CYCLE_TOOLS,
   ...PATTERN_TOOLS,
   ...SHAPE_TOOLS,
   ...LABEL_TOOLS,

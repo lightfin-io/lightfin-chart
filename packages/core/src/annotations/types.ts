@@ -53,7 +53,7 @@ import type { UTCTimestamp } from '../data/types'
  *
  *   Circles, arcs, and spirals are round on screen, whatever the price scale.
  *
- * Gann and patterns:
+ * Gann, cycles, and patterns:
  *   - `gannFan` [2] — rays from the first point, with the second defining the 1×1 slope.
  *   - `gannBox` [2] — price and time levels across the box between the points,
  *     measured from the first.
@@ -61,6 +61,11 @@ import type { UTCTimestamp } from '../data/types'
  *     box to the second.
  *   - `gannSquareFixed` [2] — a `gannSquare` that keeps its price per bar:
  *     square on screen when placed, and resized along its diagonal.
+ *   - `cyclicLines` [2] — vertical lines spaced by the bars between the
+ *     anchors, from the earlier one rightward.
+ *   - `timeCycles` [2] — the same spacing, with every other interval filled.
+ *   - `sineLine` [2] — a sine wave with an extremum on each anchor (half a
+ *     period apart), drawn from the earlier one rightward.
  *   - `elliottImpulse` [6] — the start and five wave endpoints, labelled 1–5.
  *   - `elliottCorrection` [4] — the start and three wave endpoints, labelled A–C.
  *   - `elliottTriangle` [6] — the start and five wave endpoints, labelled A–E.
@@ -125,6 +130,9 @@ export type AnnotationType =
   | 'gannBox'
   | 'gannSquareFixed'
   | 'gannSquare'
+  | 'cyclicLines'
+  | 'timeCycles'
+  | 'sineLine'
   | 'elliottImpulse'
   | 'elliottCorrection'
   | 'elliottTriangle'

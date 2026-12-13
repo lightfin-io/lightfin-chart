@@ -71,6 +71,9 @@ export const annotationSchema = {
         'gannBox',
         'gannSquareFixed',
         'gannSquare',
+        'cyclicLines',
+        'timeCycles',
+        'sineLine',
         'elliottImpulse',
         'elliottCorrection',
         'elliottTriangle',
@@ -120,6 +123,9 @@ export const annotationSchema = {
         'gannFan [2]: rays from the pivot (1), with the 1×1 ray through point 2. ' +
         'gannBox [2]: price and time levels across the box from 1 to 2. ' +
         'gannSquare [2]: grid, fan, and arcs from corner 1 to corner 2. gannSquareFixed [2]: the same, kept at its price per bar. ' +
+        'cyclicLines [2]: vertical lines spaced by the bars from 1 to 2, from the earlier anchor rightward. ' +
+        'timeCycles [2]: the same, with every other interval shaded. ' +
+        'sineLine [2]: a sine wave, half a period from anchor 1 to 2, drawn rightward from the earlier anchor. ' +
         'elliottImpulse [6]: start and five wave endpoints, labelled 1–5. ' +
         'elliottCorrection [4]: start and three wave endpoints, labelled A–C. ' +
         'elliottTriangle [6]: start and A–E. elliottDoubleCombo [4]: start and W, X, Y. elliottTripleCombo [6]: start and W, X, Y, X, Z. ' +

@@ -97,6 +97,14 @@ const TOOL_GROUPS = [
     ],
   },
   {
+    label: 'Cycles',
+    items: [
+      item('cyclicLines', 'cyclicLines', 'Cyclic lines'),
+      item('timeCycles', 'timeCycles', 'Time cycles'),
+      item('sineLine', 'sineLine', 'Sine line'),
+    ],
+  },
+  {
     label: 'Patterns',
     items: [
       item('xabcd', 'xabcd', 'XABCD pattern'),
