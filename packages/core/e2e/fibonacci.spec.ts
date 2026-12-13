@@ -41,9 +41,57 @@ const tools = [
     ],
     level: '2.618',
   },
+  {
+    title: 'Fib circles',
+    type: 'fibCircles',
+    anchors: [
+      [0.4, 0.5],
+      [0.48, 0.4],
+    ],
+    level: '2.618',
+  },
+  {
+    title: 'Fib spiral',
+    type: 'fibSpiral',
+    anchors: [
+      [0.4, 0.5],
+      [0.46, 0.45],
+    ],
+  },
+  {
+    title: 'Fib speed resistance arcs',
+    type: 'fibSpeedArcs',
+    anchors: [
+      [0.3, 0.75],
+      [0.45, 0.35],
+    ],
+    level: '0.618',
+  },
+  {
+    title: 'Fib wedge',
+    type: 'fibWedge',
+    anchors: [
+      [0.2, 0.7],
+      [0.5, 0.6],
+      [0.45, 0.3],
+    ],
+    level: '0.786',
+  },
+  {
+    title: 'Pitchfan',
+    type: 'pitchfan',
+    anchors: [
+      [0.15, 0.6],
+      [0.35, 0.35],
+      [0.45, 0.65],
+    ],
+    level: '0.75',
+  },
 ] as const
 
-for (const { title, type, anchors, level } of tools) {
+for (const tool of tools) {
+  const { title, type, anchors } = tool
+  const level = 'level' in tool ? tool.level : undefined
   test(`${title} is placed anchor by anchor, selectable, and editable`, async ({
     page,
   }) => {
@@ -73,12 +121,14 @@ for (const { title, type, anchors, level } of tools) {
       original!.id,
     )
 
-    await page.getByRole('button', { name: 'Drawing settings' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Drawing settings' })
-    await dialog.getByRole('checkbox', { name: level, exact: true }).uncheck()
-    await dialog.getByRole('button', { name: 'Apply' }).click()
-    const [hidden] = await drawings()
-    expect(hidden!.hiddenLevels).toEqual([Number(level)])
+    if (level) {
+      await page.getByRole('button', { name: 'Drawing settings' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Drawing settings' })
+      await dialog.getByRole('checkbox', { name: level, exact: true }).uncheck()
+      await dialog.getByRole('button', { name: 'Apply' }).click()
+      const [hidden] = await drawings()
+      expect(hidden!.hiddenLevels).toEqual([Number(level)])
+    }
 
     await page.mouse.move(...at(last))
     await page.mouse.down()

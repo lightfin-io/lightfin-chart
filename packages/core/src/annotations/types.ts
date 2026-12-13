@@ -40,6 +40,18 @@ import type { UTCTimestamp } from '../data/types'
  *     the first two points' duration.
  *   - `fibSpeedFan` [2] — a speed resistance fan: a grid over the box between
  *     the points, and rays from the first point through its price and time levels.
+ *   - `fibCircles` [2] — circles around the first point; the 1 circle runs
+ *     through the second.
+ *   - `fibSpiral` [2] — a golden spiral around the first point through the second.
+ *   - `fibSpeedArcs` [2] — speed resistance arcs: half circles around the
+ *     first point on the second's side, crossing the line between them at
+ *     each level.
+ *   - `fibWedge` [3] — arcs between the rays from the first point through
+ *     the second and third; the 1 arc runs through the second.
+ *   - `pitchfan` [3] — rays from the first point through the middle of the
+ *     other two, and through levels of the way from there to each of them.
+ *
+ *   Circles, arcs, and spirals are round on screen, whatever the price scale.
  *
  * Gann and patterns:
  *   - `gannFan` [2] — rays from the first point, with the second defining the 1×1 slope.
@@ -98,6 +110,11 @@ export type AnnotationType =
   | 'fibTimeZone'
   | 'trendFibTime'
   | 'fibSpeedFan'
+  | 'fibCircles'
+  | 'fibSpiral'
+  | 'fibSpeedArcs'
+  | 'fibWedge'
+  | 'pitchfan'
   | 'gannFan'
   | 'elliottImpulse'
   | 'elliottCorrection'

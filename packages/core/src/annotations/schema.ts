@@ -62,6 +62,11 @@ export const annotationSchema = {
         'fibTimeZone',
         'trendFibTime',
         'fibSpeedFan',
+        'fibCircles',
+        'fibSpiral',
+        'fibSpeedArcs',
+        'fibWedge',
+        'pitchfan',
         'gannFan',
         'elliottImpulse',
         'elliottCorrection',
@@ -105,6 +110,10 @@ export const annotationSchema = {
         'fibTimeZone [2]: vertical lines at Fibonacci counts of the bars from 1 to 2. ' +
         'trendFibTime [3]: vertical lines from point 3 at ratios of the duration 1→2. ' +
         'fibSpeedFan [2]: speed resistance fan from the move’s start (1) to its end (2). ' +
+        'fibCircles [2]: circles around 1, the 1 circle through 2. fibSpiral [2]: a golden spiral around 1 through 2. ' +
+        'fibSpeedArcs [2]: half circles around 1 crossing line 1–2 at each level. ' +
+        'fibWedge [3]: arcs between rays from the tip (1) through 2 and 3. ' +
+        'pitchfan [3]: rays from a pivot (1) through levels between two reactions (2, 3). ' +
         'gannFan [2]: rays from the pivot (1), with the 1×1 ray through point 2. ' +
         'elliottImpulse [6]: start and five wave endpoints, labelled 1–5. ' +
         'elliottCorrection [4]: start and three wave endpoints, labelled A–C. ' +
@@ -158,7 +167,8 @@ export const annotationSchema = {
       uniqueItems: true,
       description:
         'Level ratios to hide on Fibonacci drawings. Each type supports its own subset: fib 0–1, fibExtension 0–2.618, ' +
-        'fibChannel and trendFibTime 0–4.236, fibTimeZone the counts 0–89, fibSpeedFan 0, 0.25, 0.382, 0.5, 0.618, 0.75, 1.',
+        'fibChannel and trendFibTime 0–4.236, fibTimeZone the counts 0–89, fibSpeedFan 0, 0.25, 0.382, 0.5, 0.618, 0.75, 1, ' +
+        'fibCircles 0.236–4.236, fibSpeedArcs and fibWedge 0.236–1, pitchfan 0.25–1.',
     },
     id: {
       type: 'string',

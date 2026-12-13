@@ -249,6 +249,25 @@ export const ICONS = {
     <path d="M8 2.5v13M11 2.5v13M16 2.5v13"/>
     <path d="M2 14 4 5l2 6" stroke-dasharray="1.5 2"/>
   </svg>`,
+  fibCircles: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="9" cy="9" r="7"/>
+    <circle cx="9" cy="9" r="4.5"/>
+    <circle cx="9" cy="9" r="2"/>
+  </svg>`,
+  fibSpiral: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9.5 9a1 1 0 0 1-2 0 2 2 0 0 1 2-2 3 3 0 0 1 3 3 4.5 4.5 0 0 1-4.5 4.5A6 6 0 0 1 2 8.5 7 7 0 0 1 9 1.5"/>
+  </svg>`,
+  fibSpeedArcs: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 14.5a7 7 0 0 1 14 0M4.5 14.5a4.5 4.5 0 0 1 9 0M7 14.5a2 2 0 0 1 4 0"/>
+    <path d="M9 14.5 14 4" stroke-dasharray="1.5 2"/>
+  </svg>`,
+  fibWedge: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 15 16 9M2 15 11 3"/>
+    <path d="M15.2 9.3a14 14 0 0 0-4.6-5.8M10.3 11.3a8.5 8.5 0 0 0-2.7-4M6.4 13a4 4 0 0 0-1.2-2"/>
+  </svg>`,
+  pitchfan: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 9h14.5M2 9l14.5-6M2 9l14.5 6M2 9l14.5-3M2 9l14.5 3M13 4.5v9"/>
+  </svg>`,
   gannFan: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M2 16 8 2M2 16 12 2M2 16 16 2M2 16l14-10M2 16l14-6"/>
   </svg>`,

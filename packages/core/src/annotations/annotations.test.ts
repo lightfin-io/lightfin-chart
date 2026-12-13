@@ -1228,6 +1228,108 @@ describe('tool hit-testing', () => {
     expect(TOOLS.fibSpeedFan.hit(r, { x: 200, y: 100 })).toBe(false)
   })
 
+  it('rings fib circles around the first point, the 1 circle through the second', () => {
+    const r = resolved('fibCircles', [
+      { x: 100, y: 100 },
+      { x: 200, y: 100 },
+    ])
+    expect(TOOLS.fibCircles.hit(r, { x: 100, y: 261.8 })).toBe(true)
+    expect(TOOLS.fibCircles.hit(r, { x: 100, y: 310 })).toBe(false)
+    r.ann.hiddenLevels = [1.618]
+    expect(TOOLS.fibCircles.hit(r, { x: 100, y: 261.8 })).toBe(false)
+  })
+
+  it('draws speed resistance arcs only on the second point’s side', () => {
+    // Up from (100,200) to (100,100): the 0.5 arc has a 50px radius.
+    const r = resolved('fibSpeedArcs', [
+      { x: 100, y: 200 },
+      { x: 100, y: 100 },
+    ])
+    expect(TOOLS.fibSpeedArcs.hit(r, { x: 64.64, y: 164.64 })).toBe(true)
+    expect(TOOLS.fibSpeedArcs.hit(r, { x: 64.64, y: 235.36 })).toBe(false)
+  })
+
+  it('sweeps fib wedge arcs between its sides only', () => {
+    // Tip (0,200); sides right through (200,200) and up through (0,0).
+    const r = resolved('fibWedge', [
+      { x: 0, y: 200 },
+      { x: 200, y: 200 },
+      { x: 0, y: 0 },
+    ])
+    expect(TOOLS.fibWedge.hit(r, { x: 70.71, y: 129.29 })).toBe(true)
+    expect(TOOLS.fibWedge.hit(r, { x: 70.71, y: 270.71 })).toBe(false)
+    expect(TOOLS.fibWedge.hit(r, { x: 0, y: 50 })).toBe(true)
+    expect(TOOLS.fibWedge.hit(r, { x: 0, y: -50 })).toBe(false)
+  })
+
+  it('fans pitchfan rays through levels of the way to either reaction', () => {
+    // Median from (0,100) through (100,100); the 0.5 ray through (100,75).
+    const r = resolved('pitchfan', [
+      { x: 0, y: 100 },
+      { x: 100, y: 50 },
+      { x: 100, y: 150 },
+    ])
+    expect(TOOLS.pitchfan.hit(r, { x: 300, y: 100 })).toBe(true)
+    expect(TOOLS.pitchfan.hit(r, { x: 300, y: 25 })).toBe(true)
+    expect(TOOLS.pitchfan.hit(r, { x: 300, y: 34 })).toBe(false)
+    r.ann.hiddenLevels = [0.5]
+    expect(TOOLS.pitchfan.hit(r, { x: 300, y: 25 })).toBe(false)
+  })
+
+  it('winds a golden spiral through its second point, growing by φ a quarter turn', () => {
+    const r = resolved('fibSpiral', [
+      { x: 200, y: 200 },
+      { x: 300, y: 200 },
+    ])
+    // A quarter turn out (up, radius 161.8) and in (down, radius 61.8).
+    expect(TOOLS.fibSpiral.hit(r, { x: 200, y: 38.2 })).toBe(true)
+    expect(TOOLS.fibSpiral.hit(r, { x: 200, y: 261.8 })).toBe(true)
+    expect(TOOLS.fibSpiral.hit(r, { x: 200, y: 60 })).toBe(false)
+  })
+
+  it('draws the curved Fibonacci tools within a bounded number of segments', () => {
+    const lineTo = vi.fn()
+    const { ctx } = canvas()
+    const env = {
+      pane: { left: 0, top: 0, width: 500, height: 300 },
+      dpr: 1,
+      theme: DEFAULT_THEME,
+      barWidth: 10,
+      formatPrice: String,
+    }
+    for (const type of [
+      'fibCircles',
+      'fibSpeedArcs',
+      'fibWedge',
+      'pitchfan',
+    ] as const) {
+      const r = resolved(
+        type,
+        [
+          { x: 100, y: 200 },
+          { x: 200, y: 100 },
+          { x: 250, y: 250 },
+        ].slice(0, TOOLS[type].points),
+      )
+      expect(() => TOOLS[type].draw(ctx, r, env)).not.toThrow()
+    }
+    // A spiral centered far off screen only samples the turns that reach the pane.
+    const spiral = resolved('fibSpiral', [
+      { x: -1e5, y: 150 },
+      { x: -1e5 + 10, y: 150 },
+    ])
+    TOOLS.fibSpiral.draw(
+      new Proxy(ctx, {
+        get: (target, key) =>
+          key === 'lineTo' ? lineTo : target[key as keyof typeof target],
+      }),
+      spiral,
+      env,
+    )
+    expect(lineTo.mock.calls.length).toBeGreaterThan(10)
+    expect(lineTo.mock.calls.length).toBeLessThanOrEqual(5002)
+  })
+
   it('grabs a channel on either line or between them', () => {
     // Base (0,100) → (100,50); its parallel 40px lower, through (50,115).
     const r = resolved('channel', [

@@ -9,18 +9,18 @@
     "name": "chrome",
     "path": "dist/chrome.js",
     "import": "{ createChrome }",
-    "limit": "36.9 kB"
+    "limit": "37.1 kB"
   },
   {
     "name": "annotations",
     "path": "dist/annotations.js",
     "import": "{ createAnnotations }",
-    "limit": "15.8 kB"
+    "limit": "17.2 kB"
   },
   {
     "name": "annotations schema (for AI tools)",
     "path": "dist/annotations/schema.js",
-    "limit": "2.5 kB"
+    "limit": "2.7 kB"
   },
   {
     "name": "price lines",
@@ -54,6 +54,6 @@
       "dist/event-tags.js",
       "dist/indicators/*.js"
     ],
-    "limit": "74.8 kB"
+    "limit": "75.9 kB"
   }
 ]

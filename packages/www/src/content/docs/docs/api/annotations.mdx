@@ -77,6 +77,20 @@ freehand stroke sampled along a drag. Markers take a `shape` —
   0.25, 0.382, 0.5, 0.618, and 0.75 of its price and time, and draws a ray
   from the first anchor through each division on the box's far edges.
   [Fib speed resistance fan reference](https://www.tradingview.com/support/solutions/43000518156-fib-speed-resistance-fan-drawing-tool/)
+- `fibCircles` centers on its first anchor, with the 1 circle through the
+  second and the others at 0.236 through 4.236 of its radius.
+  `fibSpeedArcs` draws half circles around the first anchor, on the second
+  anchor's side (above or below), crossing the line between them at 0.236
+  through 1 of its length. `fibWedge` draws arcs at the same levels between
+  two rays from its tip, the 1 arc through the second anchor. `fibSpiral` is
+  a golden spiral around its first anchor through the second, growing by φ
+  each quarter turn. Circles, arcs, and spirals are round on screen, so their
+  shape follows your zoom while they stay on their anchors.
+  [Fib circles reference](https://www.tradingview.com/support/solutions/43000518159-fib-circles-drawing-tool/)
+- `pitchfan` takes a pivot and two reactions, like `pitchfork`. Its rays run
+  from the pivot through the middle of the reactions and through 0.25, 0.382,
+  0.5, 0.618, 0.75, and 1 of the way from there to each reaction.
+  [Pitchfan reference](https://www.tradingview.com/support/solutions/43000518143-pitchfan-drawing-tool/)
 - `gannFan` starts at a pivot. Place its second anchor on the 1×1 ray to set
   the reference price change per bar. The other rays use time × price ratios
   relative to that slope, in the direction of the second anchor.

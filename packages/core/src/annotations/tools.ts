@@ -1,6 +1,7 @@
 import type { DrawEnv, Resolved, ToolSpec } from './draw'
 import { clearLabelBox, fillLabel, labelBox } from './draw'
 import { FIB_TOOLS } from './fib'
+import { FIB_CURVE_TOOLS } from './fibCurves'
 import { GANN_FAN } from './gann'
 import type { Px } from './geometry'
 import { inBox } from './geometry'
@@ -18,6 +19,7 @@ export { FIB_EXTENSION_LEVELS, FIB_LEVELS } from './fib'
 export const TOOLS: Record<AnnotationType, ToolSpec> = {
   ...LINE_TOOLS,
   ...FIB_TOOLS,
+  ...FIB_CURVE_TOOLS,
   gannFan: GANN_FAN,
   ...PATTERN_TOOLS,
   ...SHAPE_TOOLS,

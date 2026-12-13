@@ -28,6 +28,9 @@ const TIME_LEVELS = [
   0, 0.382, 0.5, 0.618, 1, 1.382, 1.618, 2, 2.382, 2.618, 3, 3.618, 4.236,
 ] as const
 const SPEED_LEVELS = [0, 0.25, 0.382, 0.5, 0.618, 0.75, 1] as const
+export const ARC_LEVELS = [0.236, 0.382, 0.5, 0.618, 0.786, 1] as const
+export const CIRCLE_LEVELS = [...ARC_LEVELS, 1.618, 2.618, 3.618, 4.236]
+export const PITCHFAN_LEVELS = [0.25, 0.382, 0.5, 0.618, 0.75, 1] as const
 
 /** The ratios each drawing with levels supports, which `hiddenLevels` picks from. */
 export const LEVELS: Partial<Record<AnnotationType, readonly number[]>> = {
@@ -37,6 +40,10 @@ export const LEVELS: Partial<Record<AnnotationType, readonly number[]>> = {
   fibTimeZone: TIME_ZONE_LEVELS,
   trendFibTime: TIME_LEVELS,
   fibSpeedFan: SPEED_LEVELS,
+  fibCircles: CIRCLE_LEVELS,
+  fibSpeedArcs: ARC_LEVELS,
+  fibWedge: ARC_LEVELS,
+  pitchfan: PITCHFAN_LEVELS,
 }
 
 export function fibLevels(type: unknown): readonly number[] | undefined {
@@ -141,7 +148,11 @@ function hitLevels(r: Resolved, p: Px, { levels, at }: Levels): boolean {
 }
 
 /** The dashed line through a drawing's anchors, in its first level's color. */
-function trend(ctx: CanvasRenderingContext2D, r: Resolved, pts: Px[]): void {
+export function trend(
+  ctx: CanvasRenderingContext2D,
+  r: Resolved,
+  pts: Px[],
+): void {
   stroke(ctx, { ...r.style, lineStyle: 'dashed', color: levelColor(r, 0) })
   ctx.beginPath()
   for (const p of pts) ctx.lineTo(p.x, p.y)
