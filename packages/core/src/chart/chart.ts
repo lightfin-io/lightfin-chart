@@ -19,7 +19,7 @@ import { PriceScale } from '../scales/priceScale'
 import { priceTicks, stepDecimals } from '../scales/ticks'
 import { indexToTime, timeToIndex } from '../scales/timeIndex'
 import { TimeScale } from '../scales/timeScale'
-import { timeAxisLabels } from '../scales/timeTicks'
+import { placeTimeAxisLabels, timeAxisLabels } from '../scales/timeTicks'
 import { toZoned } from '../scales/timezone'
 import { Series } from '../series/series'
 import type { ChartType, IndexWindow, SeriesChange } from '../series/series'
@@ -116,6 +116,9 @@ const INITIAL_BAR_WIDTH = 8
 const MIN_PAGE_BARS = 100
 const PRICE_LABEL_SPACING = 48
 const TIME_LABEL_SPACING = 90
+// Keep the first and last time labels this far inside the canvas so a tick
+// near the edge does not clip its text.
+const TIME_LABEL_INSET = 4
 // Each indicator sub-pane's default share of the plot height, and the cap on
 // how much of it all default-sized sub-panes may claim together.
 const INDICATOR_PANE_RATIO = 0.22
@@ -1646,9 +1649,19 @@ export class Chart {
 
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
-    for (const { x, text } of this.timeTicks(plot)) {
-      if (x < 0 || x > plot.width) continue
-      ctx.fillText(text, x, plot.height + 6)
+    // Center each label on its tick, then slide one that would hang off
+    // either canvas edge inward until the whole string is visible.
+    const timeLabels = this.timeTicks(plot).map(({ x, text }) => ({
+      x,
+      text,
+      width: ctx.measureText(text).width,
+    }))
+    for (const label of placeTimeAxisLabels(
+      timeLabels,
+      TIME_LABEL_INSET,
+      width - TIME_LABEL_INSET,
+    )) {
+      ctx.fillText(label.text, label.x, plot.height + 6)
     }
   }
 

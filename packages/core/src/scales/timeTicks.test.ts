@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { resolveOptions } from '../chart/options'
-import { timeAxisLabels } from './timeTicks'
+import { placeTimeAxisLabels, timeAxisLabels } from './timeTicks'
 
 const HOUR = 3600
 const JAN1 = Date.UTC(2024, 0, 1) / 1000
@@ -132,5 +132,95 @@ describe('timeAxisLabels', () => {
     )
 
     expect(labels.map(l => l.text)).toEqual(['٢٠٢٤', '٢'])
+  })
+})
+
+describe('placeTimeAxisLabels', () => {
+  const span = { left: 4, right: 400 }
+
+  it('leaves labels that already fit centered on their ticks', () => {
+    const placed = placeTimeAxisLabels(
+      [
+        { x: 80, text: '2', width: 8 },
+        { x: 200, text: '3', width: 8 },
+      ],
+      span.left,
+      span.right,
+    )
+    expect(placed).toEqual([
+      { x: 80, text: '2' },
+      { x: 200, text: '3' },
+    ])
+  })
+
+  it('slides a label hanging off the left edge fully inside', () => {
+    // "2024" centered on a bar at the left edge: the leading digit clips.
+    const placed = placeTimeAxisLabels(
+      [
+        { x: 3, text: '2024', width: 28 },
+        { x: 140, text: '2', width: 8 },
+        { x: 270, text: '3', width: 8 },
+      ],
+      span.left,
+      span.right,
+    )
+    expect(placed.map(l => l.text)).toEqual(['2024', '2', '3'])
+    const year = placed[0]!
+    expect(year.x - 14).toBe(span.left)
+    expect(year.x + 14).toBeLessThanOrEqual(span.right)
+  })
+
+  it('slides a label hanging off the right edge fully inside', () => {
+    const placed = placeTimeAxisLabels(
+      [
+        { x: 80, text: '2', width: 8 },
+        { x: 396, text: '2025', width: 32 },
+      ],
+      span.left,
+      span.right,
+    )
+    expect(placed.map(l => l.text)).toEqual(['2', '2025'])
+    const year = placed[1]!
+    expect(year.x + 16).toBe(span.right)
+    expect(year.x - 16).toBeGreaterThanOrEqual(span.left)
+  })
+
+  it('drops an interior label that the shifted edge label would cover', () => {
+    const placed = placeTimeAxisLabels(
+      [
+        { x: 6, text: '2024', width: 40 },
+        { x: 24, text: '2', width: 12 },
+        { x: 390, text: 'Dec', width: 28 },
+        { x: 398, text: '2025', width: 36 },
+      ],
+      span.left,
+      span.right,
+      8,
+    )
+    expect(placed.map(l => l.text)).toEqual(['2024', '2025'])
+    for (const label of placed) {
+      const width = label.text === '2024' ? 40 : 36
+      expect(label.x - width / 2).toBeGreaterThanOrEqual(span.left)
+      expect(label.x + width / 2).toBeLessThanOrEqual(span.right)
+    }
+  })
+
+  it('omits a label that never touches the span', () => {
+    expect(
+      placeTimeAxisLabels(
+        [
+          { x: -40, text: 'off', width: 10 },
+          { x: 100, text: 'on', width: 10 },
+        ],
+        span.left,
+        span.right,
+      ),
+    ).toEqual([{ x: 100, text: 'on' }])
+  })
+
+  it('omits a label wider than the span', () => {
+    expect(
+      placeTimeAxisLabels([{ x: 20, text: '2024', width: 80 }], 0, 40),
+    ).toEqual([])
   })
 })

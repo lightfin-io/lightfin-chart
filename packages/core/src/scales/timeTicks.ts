@@ -118,6 +118,83 @@ export function timeAxisLabels(
   return out
 }
 
+export interface TimeAxisLabelPlacement {
+  /** Center x the label would occupy if it were not clipped. */
+  x: number
+  text: string
+  /** Advance width of `text`, in CSS pixels. */
+  width: number
+}
+
+/**
+ * Slide time-axis labels that hang off either end of `[left, right]` inward
+ * until the whole string fits, and drop one that would then collide with a
+ * neighbor.
+ *
+ * The first label keeps its place over the neighbor it slides into. The last
+ * label does the same, unless that neighbor is itself the first label and the
+ * two meet in the middle. A label wider than the span, or one that does not
+ * touch the span, is omitted. `labels` may arrive in any order. `gap` is the
+ * clear space required between two labels.
+ */
+export function placeTimeAxisLabels(
+  labels: readonly TimeAxisLabelPlacement[],
+  left: number,
+  right: number,
+  gap = 8,
+): { x: number; text: string }[] {
+  if (!(right > left)) return []
+
+  const ordered = labels
+    .filter(label => {
+      if (!(label.width > 0) || !Number.isFinite(label.x)) return false
+      const half = label.width / 2
+      // Already inside, or hanging into the strip from outside it.
+      return label.x + half > left && label.x - half < right
+    })
+    .sort((a, b) => a.x - b.x)
+
+  const placed: {
+    x: number
+    text: string
+    half: number
+    edge: 'start' | 'end' | null
+  }[] = []
+
+  for (const label of ordered) {
+    const half = label.width / 2
+    const minX = left + half
+    const maxX = right - half
+    if (minX > maxX) continue
+
+    let x = label.x
+    let edge: 'start' | 'end' | null = null
+    if (x < minX) {
+      x = minX
+      edge = 'start'
+    } else if (x > maxX) {
+      x = maxX
+      edge = 'end'
+    }
+
+    // A label pulled in from the right takes the room it needs from whatever
+    // is already placed, except a label pulled in from the left — those two
+    // meet in the middle and the earlier one stays. Any other overlap drops
+    // the incoming label, so the first label wins over the one beside it.
+    while (placed.length > 0) {
+      const prev = placed[placed.length - 1]!
+      if (x - half >= prev.x + prev.half + gap) break
+      if (edge !== 'end' || prev.edge === 'start') break
+      placed.pop()
+    }
+    const prev = placed[placed.length - 1]
+    if (prev && x - half < prev.x + prev.half + gap) continue
+    placed.push({ x, text: label.text, half, edge })
+  }
+
+  return placed.map(({ x, text }) => ({ x, text }))
+}
+
 /** Smallest ladder rung whose step ≥ `minGapSec`, capped at the 1Y rung. */
 function chooseTimeStep(minGapSec: number): TimeStep {
   for (const step of TIME_STEPS) {
