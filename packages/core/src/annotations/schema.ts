@@ -46,6 +46,7 @@ export const annotationSchema = {
       type: 'string',
       enum: [
         'trendline',
+        'trendAngle',
         'hline',
         'vline',
         'hray',
@@ -70,10 +71,13 @@ export const annotationSchema = {
         'longPosition',
         'shortPosition',
         'measure',
+        'priceRange',
+        'dateRange',
       ],
       description:
         'Point counts in brackets. ' +
-        'trendline [2]: a segment (trends); style.extend makes it a ray. ' +
+        'trendline [2]: a segment; style.extend makes it a ray and style.showStats adds change, bars, and elapsed time. ' +
+        'trendAngle [2]: a segment with its displayed angle in degrees. ' +
         'hline [1]: a horizontal line at a price (support, resistance). hray [1]: one running right from its point. ' +
         'vline [1]: a vertical line at a time (events). crossline [1]: both. ' +
         'channel [3]: a line through points 1–2 and its parallel through point 3. ' +
@@ -89,7 +93,8 @@ export const annotationSchema = {
         'text [1]: a label. callout [2]: a labelled box (2) pointing at a bar (1). priceLabel [1]: a bubble with the price. ' +
         'marker [1]: an arrow, dot, or flag at a bar (signals). ' +
         'longPosition, shortPosition [3]: entry (1, the box’s left edge), target (2, its right edge), stop (3’s price). ' +
-        'measure [2]: price change, bars, and time between two points.',
+        'measure [2]: price change, bars, and elapsed time. ' +
+        'priceRange [2]: price change only. dateRange [2]: bars and elapsed time only.',
     },
     points: {
       type: 'array',
@@ -160,12 +165,16 @@ export const annotationSchema = {
           type: 'string',
           enum: ['none', 'start', 'end', 'both'],
           description:
-            'trendline/channel: run past the 1st point (start), the 2nd (end), or both.',
+            'trendline/trendAngle/channel: run past the 1st point (start), the 2nd (end), or both.',
         },
         arrow: {
           type: 'string',
           enum: ['none', 'start', 'end', 'both'],
-          description: 'trendline: arrowheads on those ends.',
+          description: 'trendline/trendAngle: arrowheads on those ends.',
+        },
+        showStats: {
+          type: 'boolean',
+          description: 'trendline: show the measurement label.',
         },
       },
       additionalProperties: false,

@@ -13,6 +13,32 @@ const pct = (from: number, to: number) => {
   return `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`
 }
 
+export function priceChange(
+  {
+    ann: {
+      points: [a, b],
+    },
+  }: Resolved,
+  { formatPrice }: DrawEnv,
+): string {
+  const change = b!.price - a!.price
+  const delta = `${change >= 0 ? '+' : '−'}${formatPrice(Math.abs(change))}`
+  return a!.price === 0 ? delta : `${delta} (${pct(a!.price, b!.price)})`
+}
+
+export function timeChange(
+  {
+    ann: {
+      points: [a, b],
+    },
+    px: [start, end],
+  }: Resolved,
+  { barWidth }: DrawEnv,
+): string {
+  const bars = Math.round((end!.x - start!.x) / barWidth)
+  return `${bars} bar${Math.abs(bars) === 1 ? '' : 's'}, ${formatDuration(b!.time - a!.time)}`
+}
+
 /** "3d 4h", "2h 15m", "45m", "30s": the two largest units. */
 export function formatDuration(seconds: number): string {
   const s = Math.round(Math.abs(seconds))
@@ -133,63 +159,95 @@ function position(side: 1 | -1): ToolSpec {
   }
 }
 
-export const MEASURE_TOOLS = {
-  longPosition: position(1),
-  shortPosition: position(-1),
+type RangeAxis = 'both' | 'price' | 'time'
 
-  measure: {
+function range(axis: RangeAxis): ToolSpec {
+  const showPrice = axis !== 'time'
+  const showTime = axis !== 'price'
+  const box = ({ px: [a, b] }: Resolved) => {
+    const cx = (a!.x + b!.x) / 2
+    const cy = (a!.y + b!.y) / 2
+    // Keep an area to grab even when single-axis anchors line up.
+    const halfWidth = Math.max(Math.abs(b!.x - a!.x) / 2, showTime ? 0 : 12)
+    const halfHeight = Math.max(Math.abs(b!.y - a!.y) / 2, showPrice ? 0 : 12)
+    return {
+      cx,
+      cy,
+      left: cx - halfWidth,
+      top: cy - halfHeight,
+      right: cx + halfWidth,
+      bottom: cy + halfHeight,
+    }
+  }
+  return {
     points: 2,
     handles: [
       [0, 0],
       [1, 1],
     ],
-    draw(ctx, r, { theme, barWidth, formatPrice }) {
+    draw(ctx, r, env) {
       const [a, b] = r.px
-      const [p0, p1] = r.ann.points
-      const up = p1!.price >= p0!.price
-      const color = r.ann.style.color ?? (up ? r.style.color : theme.downColor)
-      const style = { ...r.style, color, lineStyle: 'solid' as const }
-      const left = Math.min(a!.x, b!.x)
-      const right = Math.max(a!.x, b!.x)
-      const top = Math.min(a!.y, b!.y)
-      const bottom = Math.max(a!.y, b!.y)
+      const { color, fill, fillAlpha } = r.style
+      const style = {
+        ...r.style,
+        lineStyle: axis === 'both' ? ('solid' as const) : r.style.lineStyle,
+      }
+      const { cx, cy, left, top, right, bottom } = box(r)
       ctx.save()
-      ctx.globalAlpha = r.style.fillAlpha
-      ctx.fillStyle = r.ann.style.fillColor ?? color
+      ctx.globalAlpha = fillAlpha
+      ctx.fillStyle = fill ?? color
       ctx.fillRect(left, top, right - left, bottom - top)
       ctx.restore()
 
-      const cx = (a!.x + b!.x) / 2
-      const cy = (a!.y + b!.y) / 2
       stroke(ctx, style)
-      line(ctx, { x: cx, y: a!.y }, { x: cx, y: b!.y })
-      line(ctx, { x: a!.x, y: cy }, { x: b!.x, y: cy })
-      if (Math.abs(b!.y - a!.y) > 12) {
-        arrowHead(ctx, { x: cx, y: a!.y }, { x: cx, y: b!.y }, style)
+      if (showPrice) {
+        const from = { x: cx, y: a!.y }
+        const to = { x: cx, y: b!.y }
+        line(ctx, from, to)
+        if (Math.abs(to.y - from.y) > 12) arrowHead(ctx, from, to, style)
       }
-      if (Math.abs(b!.x - a!.x) > 12) {
-        arrowHead(ctx, { x: a!.x, y: cy }, { x: b!.x, y: cy }, style)
+      if (showTime) {
+        const from = { x: a!.x, y: cy }
+        const to = { x: b!.x, y: cy }
+        line(ctx, from, to)
+        if (Math.abs(to.x - from.x) > 12) arrowHead(ctx, from, to, style)
       }
 
-      const change = p1!.price - p0!.price
-      const bars = Math.round((b!.x - a!.x) / barWidth)
-      const text =
-        `${change >= 0 ? '+' : '−'}${formatPrice(Math.abs(change))} (${pct(p0!.price, p1!.price)})\n` +
-        `${bars} bar${Math.abs(bars) === 1 ? '' : 's'}, ${formatDuration(p1!.time - p0!.time)}`
-      // Beyond the end the measure runs to: above when up, below when down.
+      const stats = []
+      if (showPrice) stats.push(priceChange(r, env))
+      if (showTime) stats.push(timeChange(r, env))
+      if (r.ann.text) stats.push(r.ann.text)
+      const text = stats.join('\n')
+      const { pane } = env
+      const labelSpace = text.split('\n').length * style.fontSize * 1.3 + 16
+      const above =
+        top - labelSpace >= pane.top &&
+        ((showPrice && b!.y <= a!.y) ||
+          bottom + labelSpace > pane.top + pane.height)
       fillLabel(
         ctx,
         r,
         text,
         {
           x: cx,
-          y: up ? top - 10 : bottom + 10,
+          y: above ? top - 10 : bottom + 10,
           align: 'center',
-          baseline: up ? 'bottom' : 'top',
+          baseline: above ? 'bottom' : 'top',
         },
         { color: withAlpha(color, 0.9), pad: 6 },
       )
     },
-    hit: ({ px: [a, b] }, p) => inBox(p, a!, b!, 2),
-  },
+    hit(r, p) {
+      const { left, top, right, bottom } = box(r)
+      return inBox(p, { x: left, y: top }, { x: right, y: bottom }, 2)
+    },
+  }
+}
+
+export const MEASURE_TOOLS = {
+  longPosition: position(1),
+  shortPosition: position(-1),
+  measure: range('both'),
+  priceRange: range('price'),
+  dateRange: range('time'),
 } satisfies Record<string, ToolSpec>

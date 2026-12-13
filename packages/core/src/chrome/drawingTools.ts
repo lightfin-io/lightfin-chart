@@ -42,6 +42,10 @@ const TOOL_GROUPS = [
         style: { extend: 'both' },
       }),
       item('trendline', 'arrow', 'Arrow', { style: { arrow: 'end' } }),
+      item('trendline', 'infoLine', 'Info line', {
+        style: { showStats: true },
+      }),
+      item('trendAngle', 'trendAngle', 'Trend angle'),
       item('hline', 'hline', 'Horizontal line'),
       item('hray', 'hray', 'Horizontal ray'),
       item('vline', 'vline', 'Vertical line'),
@@ -103,6 +107,8 @@ const TOOL_GROUPS = [
       item('longPosition', 'longPosition', 'Long position'),
       item('shortPosition', 'shortPosition', 'Short position'),
       item('measure', 'measure', 'Date and price range'),
+      item('priceRange', 'priceRange', 'Price range'),
+      item('dateRange', 'dateRange', 'Date range'),
     ],
   },
 ]

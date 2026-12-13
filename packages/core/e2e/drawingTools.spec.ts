@@ -2,6 +2,57 @@ import { expect, test } from '@playwright/test'
 
 import { layout, openDemo } from './helpers'
 
+test('measurement drawings commit from the toolbar and the ruler leaves history alone', async ({
+  page,
+}) => {
+  await openDemo(page)
+  const { origin, main } = await layout(page)
+  const start = [
+    origin.x + main.width * 0.3,
+    origin.y + main.height * 0.55,
+  ] as const
+  const end = [
+    origin.x + main.width * 0.55,
+    origin.y + main.height * 0.35,
+  ] as const
+  const drag = async () => {
+    await page.mouse.move(...start)
+    await page.mouse.down()
+    await page.mouse.move(...end, { steps: 4 })
+    await page.mouse.up()
+  }
+  const state = () =>
+    page.evaluate(() => ({
+      drawings: window.drawings.toJSON(),
+      canUndo: window.drawings.canUndo,
+      view: window.chart.timeScale(),
+    }))
+
+  const before = await state()
+  await page.keyboard.down('Shift')
+  await drag()
+  await page.keyboard.up('Shift')
+  expect(await state()).toEqual(before)
+
+  const tools = [
+    ['More lines', 'Info line', 'trendline'],
+    ['More lines', 'Trend angle', 'trendAngle'],
+    ['More measure', 'Price range', 'priceRange'],
+    ['More measure', 'Date range', 'dateRange'],
+  ] as const
+  for (const [group, label] of tools) {
+    await page.getByRole('button', { name: group }).click()
+    await page.getByRole('menuitem', { name: label, exact: true }).click()
+    await drag()
+  }
+  const { drawings } = await state()
+  expect(drawings.map(drawing => drawing.type)).toEqual(
+    tools.map(([, , type]) => type),
+  )
+  expect(drawings[0]!.style.showStats).toBe(true)
+  expect(drawings.every(drawing => drawing.points.length === 2)).toBe(true)
+})
+
 test('drawing hotkeys arm the labeled tools on the focused chart', async ({
   page,
 }) => {

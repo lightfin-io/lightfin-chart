@@ -1,9 +1,16 @@
 import type { PlotRect } from '../chart/chart'
-import type { LabelAnchor, Resolved, ResolvedStyle, ToolSpec } from './draw'
+import type {
+  DrawEnv,
+  LabelAnchor,
+  Resolved,
+  ResolvedStyle,
+  ToolSpec,
+} from './draw'
 import {
   HIT_SLOP,
   arrowHead,
   arrowLength,
+  fillLabel,
   fillPolygon,
   line,
   stroke,
@@ -18,6 +25,7 @@ import {
   mid,
   sub,
 } from './geometry'
+import { priceChange, timeChange } from './measure'
 import type { LineEnds } from './types'
 
 const has = (ends: LineEnds, end: 'start' | 'end') =>
@@ -56,6 +64,32 @@ const midCaption = (a: Px, b: Px, style: ResolvedStyle): LabelAnchor => ({
   align: 'center',
   baseline: 'bottom',
 })
+
+function drawLineStats(
+  ctx: CanvasRenderingContext2D,
+  r: Resolved,
+  { pane, theme }: DrawEnv,
+  stats: string[],
+): void {
+  if (r.ann.text) stats.push(r.ann.text)
+  const { x, y } = mid(r.px[0]!, r.px[1]!)
+  const text = stats.join('\n')
+  const above =
+    y + text.split('\n').length * r.style.fontSize * 1.3 + 9 >
+    pane.top + pane.height
+  fillLabel(
+    ctx,
+    r,
+    text,
+    {
+      x,
+      y: y + (above ? -6 : 6),
+      align: 'center',
+      baseline: above ? 'bottom' : 'top',
+    },
+    { color: theme.background, pad: 3 },
+  )
+}
 
 /** Above the right end of a horizontal line at `y`. */
 const rightCaption = (
@@ -130,16 +164,55 @@ function pitchforkLines({
   ]
 }
 
+const trendline = {
+  points: 2,
+  handles: [
+    [0, 0],
+    [1, 1],
+  ],
+  draw(ctx, r, env) {
+    const {
+      px: [a, b],
+      style,
+    } = r
+    drawLine(ctx, a!, b!, style)
+    if (r.ann.style.showStats) {
+      drawLineStats(ctx, r, env, [priceChange(r, env), timeChange(r, env)])
+    }
+  },
+  hit: ({ px: [a, b], style }, p) => hitLine(a!, b!, style, p),
+  caption: ({ ann, px: [a, b], style }) =>
+    ann.style.showStats ? undefined : midCaption(a!, b!, style),
+} satisfies ToolSpec
+
 export const LINE_TOOLS = {
-  trendline: {
-    points: 2,
-    handles: [
-      [0, 0],
-      [1, 1],
-    ],
-    draw: (ctx, { px: [a, b], style }) => drawLine(ctx, a!, b!, style),
-    hit: ({ px: [a, b], style }, p) => hitLine(a!, b!, style, p),
-    caption: ({ px: [a, b], style }) => midCaption(a!, b!, style),
+  trendline,
+
+  trendAngle: {
+    points: trendline.points,
+    handles: trendline.handles,
+    hit: trendline.hit,
+    draw(ctx, r, env) {
+      const {
+        px: [a, b],
+        style,
+      } = r
+      drawLine(ctx, a!, b!, style)
+      const [left, right] = a!.x <= b!.x ? [a!, b!] : [b!, a!]
+      const dx = right.x - left.x
+      const dy = right.y - left.y
+      const angle = Math.atan2(dy, dx)
+      const radius = Math.min(24, Math.hypot(dx, dy) / 2)
+      if (radius >= 8 && Math.abs(angle) > 0.02) {
+        stroke(ctx, { ...style, lineStyle: 'solid', lineWidth: 1 })
+        line(ctx, left, { x: left.x + radius + 5, y: left.y })
+        ctx.beginPath()
+        ctx.arc(left.x, left.y, radius, 0, angle, angle < 0)
+        ctx.stroke()
+      }
+      const degrees = Math.round((-angle * 1800) / Math.PI) / 10
+      drawLineStats(ctx, r, env, [`${degrees}°`])
+    },
   },
 
   hline: {

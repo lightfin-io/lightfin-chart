@@ -33,6 +33,16 @@ Each tool takes a fixed number of anchor points, placed in order:
 
 <ToolCatalog />
 
+**Info line** is a Trend line preset that reports price change, bar count, and
+elapsed time. Arm it with `setTool('trendline', { style: { showStats: true } })`.
+**Trend angle** reports the slope in screen degrees from left to right, so its
+value follows the chart's zoom and price scale.
+
+`priceRange` measures the price change between its anchors. `dateRange` measures
+the number of bar intervals and the actual elapsed time, including session
+gaps. `measure` displays both. With the cursor active, hold Shift and drag in
+the price pane for a temporary ruler that clears when you release the pointer.
+
 A few that aren't obvious: `regression` fits a linear regression of the closes
 between its two times (the points' prices are ignored); `longPosition` /
 `shortPosition` take entry, target, and stop and show risk/reward; `brush` is a
@@ -164,7 +174,8 @@ interface Annotation {
 `AnnotationStyle` is all-optional and falls back to the theme: `color`,
 `lineWidth`, `lineStyle` (`'solid' | 'dashed' | 'dotted'`), `fillColor`,
 `fontSize`, `fontFamily`, `bold`, `italic`, `textColor`, plus `extend` and
-`arrow` (`'none' | 'start' | 'end' | 'both'`) for lines. `update()` takes an
+`arrow` (`'none' | 'start' | 'end' | 'both'`) for lines and `showStats` for
+trend lines. `update()` takes an
 `AnnotationPatch` with optional `points`, `style`, `text`, `shape`, `locked`, and
 `hidden` fields, plus `hiddenLevels` for Fibonacci drawings. Set a `style`
 field to `undefined` to restore its default.

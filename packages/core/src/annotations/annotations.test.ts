@@ -61,28 +61,47 @@ function setup(
     element,
     drawings,
     changes,
-    down: (x: number, y: number) => p().pointerDown!(pointer(x, y)),
+    down: (x: number, y: number, source?: Partial<PointerEvent>) =>
+      p().pointerDown!(pointer(x, y, source)),
     move: (x: number, y: number, dragging = true) =>
       p().pointerMove!(pointer(x, y), dragging),
     up: (x: number, y: number) => p().pointerUp!(pointer(x, y)),
     cursor: (x: number, y: number) => p().cursor!(pointer(x, y)),
-    draw: (ctx: CanvasRenderingContext2D) => {
+    draw: (ctx: CanvasRenderingContext2D, overlayCtx = ctx) => {
       const view = { pane: chart.paneLayout().main, dpr: 1 }
       p().draw!(ctx, view)
-      p().drawOverlay!(ctx, view)
+      p().drawOverlay!(overlayCtx, view)
     },
     detached: () => primitive === null,
   }
 }
 
-function pointer(x: number, y: number): ChartPointerEvent {
+function pointer(
+  x: number,
+  y: number,
+  source?: Partial<PointerEvent>,
+): ChartPointerEvent {
   return {
     point: { x, y },
     time: Math.round(x / 10) * 60,
     price: (1000 - y) / 10,
     inMainPane: y <= 1000,
-    source: { preventDefault() {} } as PointerEvent,
+    source: { preventDefault() {}, ...source } as PointerEvent,
   }
+}
+
+// 6px per character. Record label text and skip other canvas operations.
+function canvas() {
+  const fillText = vi.fn()
+  const ctx = new Proxy(
+    { fillText, measureText: (s: string) => ({ width: s.length * 6 }) },
+    {
+      get: (target, key) =>
+        key in target ? target[key as keyof typeof target] : () => {},
+      set: () => true,
+    },
+  ) as unknown as CanvasRenderingContext2D
+  return { ctx, fillText }
 }
 
 const trendline = (
@@ -184,6 +203,33 @@ describe('drawing persistence', () => {
 })
 
 describe('Annotations', () => {
+  it('paints the ruler on the overlay only and clears it on release', () => {
+    const t = setup()
+    const series = canvas()
+    const overlay = canvas()
+    expect(t.down(100, 500, { shiftKey: true, button: 0 })).toBe(true)
+    t.move(200, 400)
+    t.draw(series.ctx, overlay.ctx)
+    expect(series.fillText).not.toHaveBeenCalled()
+    expect(overlay.fillText).toHaveBeenCalledWith(
+      '+10.00 (+20.00%)',
+      expect.any(Number),
+      expect.any(Number),
+    )
+    expect(overlay.fillText).toHaveBeenCalledWith(
+      '10 bars, 10m',
+      expect.any(Number),
+      expect.any(Number),
+    )
+    overlay.fillText.mockClear()
+    t.up(200, 400)
+    t.draw(series.ctx, overlay.ctx)
+    expect(overlay.fillText).not.toHaveBeenCalled()
+    expect(t.drawings.toJSON()).toEqual([])
+    expect(t.drawings.canUndo).toBe(false)
+    expect(t.changes).not.toHaveBeenCalled()
+  })
+
   it('draws a two-point tool by dragging, then returns to the cursor', () => {
     const t = setup()
     t.drawings.setTool('trendline')
@@ -938,6 +984,41 @@ describe('tool hit-testing', () => {
     return { ann, px, style: resolveStyle(ann, DEFAULT_THEME) }
   }
 
+  it('renders only the chosen range stats and keeps aligned ranges grabbable', () => {
+    const { ctx, fillText } = canvas()
+    const env = {
+      pane: { left: 0, top: 0, width: 500, height: 300 },
+      dpr: 1,
+      theme: DEFAULT_THEME,
+      barWidth: 10,
+      formatPrice: String,
+    }
+    const price = resolved('priceRange', [
+      { x: 100, y: 170 },
+      { x: 100, y: 100 },
+    ])
+    price.ann.points = [
+      { time: 60, price: 0 },
+      { time: 60, price: 7 },
+    ]
+    drawAnnotation(ctx, price, env)
+    expect(fillText.mock.calls.map(([text]) => text)).toEqual(['+7'])
+    expect(hitAnnotation(price, { x: 110, y: 150 })).toBe(true)
+    fillText.mockClear()
+
+    const date = resolved('dateRange', [
+      { x: 100, y: 100 },
+      { x: 120, y: 100 },
+    ])
+    date.ann.points = [
+      { time: 60, price: 7 },
+      { time: 86_460, price: 7 },
+    ]
+    drawAnnotation(ctx, date, env)
+    expect(fillText.mock.calls.map(([text]) => text)).toEqual(['2 bars, 1d'])
+    expect(hitAnnotation(date, { x: 110, y: 110 })).toBe(true)
+  })
+
   it('measures distance to a segment, clamped to its ends', () => {
     expect(distToSegment({ x: 5, y: 3 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(
       3,
@@ -988,17 +1069,7 @@ describe('tool hit-testing', () => {
   })
 
   it('grabs a drawing by its caption, where it was last painted', () => {
-    // 6px per character; any other canvas call is a no-op.
-    const ctx = new Proxy(
-      {
-        measureText: (s: string) => ({ width: s.length * 6 }),
-      } as unknown as CanvasRenderingContext2D,
-      {
-        get: (target, key) =>
-          key in target ? target[key as keyof typeof target] : () => {},
-        set: () => true,
-      },
-    )
+    const { ctx } = canvas()
     const env = {
       pane: { left: 0, top: 0, width: 500, height: 300 },
       dpr: 1,

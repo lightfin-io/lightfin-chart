@@ -89,7 +89,8 @@ const nextId = () =>
  * with {@link setTool}, then drag or click out its points on the price pane;
  * select a drawing to drag it or its handles. Delete/Backspace removes the
  * selection, Escape cancels, Ctrl/⌘+Z undoes (Shift, or Ctrl+Y, redoes), and
- * double-clicking a text or callout edits it.
+ * double-clicking a text or callout edits it. With the cursor active,
+ * Shift-drag measures price and time for the duration of the drag.
  *
  * Drawings anchor to time + price, so they hold their place across pan/zoom,
  * history backfill, and interval switches. Committed drawings paint on the
@@ -109,6 +110,7 @@ export class Annotations {
   private shown = true
   private draft: Draft | null = null
   private drag: Drag | null = null
+  private ruler: Annotation | null = null
   private editor: { ann: Annotation; finish(commit: boolean): void } | null =
     null
   // Undo history: the drawings before each change, and after each undo.
@@ -184,6 +186,7 @@ export class Annotations {
    * {@link setStickyTool} is on.
    */
   setTool(tool: AnnotationType | null, preset?: ToolPreset): void {
+    this.clearRuler()
     if (this.draft) {
       this.draft = null
       this.handle.redraw('overlay')
@@ -590,7 +593,7 @@ export class Annotations {
     ctx: CanvasRenderingContext2D,
     view: PrimitiveView,
   ): void {
-    if (!this.shown) return
+    if (!this.shown && !this.ruler) return
     const env = this.env(view)
     const selected = this.selectedId ? this.find(this.selectedId) : undefined
     ctx.save()
@@ -603,7 +606,9 @@ export class Annotations {
       const { ann, placed } = this.draft
       this.paint(ctx, { ...env, previewPoints: placed + 1 }, ann)
     }
+    if (this.ruler) this.paint(ctx, env, this.ruler)
     ctx.restore()
+    if (!this.shown) return
     for (const ann of this.items) {
       if (!ann.hidden && TOOLS[ann.type].badge)
         this.paintPriceBadge(ctx, ann, env)
@@ -723,6 +728,17 @@ export class Annotations {
 
     if (this.activeTool) return this.startDrawing(this.activeTool, e, point)
 
+    if (e.source.shiftKey && e.source.button === 0) {
+      this.ruler = {
+        id: '',
+        type: 'measure',
+        points: [point, point],
+        style: {},
+      }
+      this.handle.redraw('overlay')
+      return this.claim(e)
+    }
+
     const hit = this.hitTest(e.point)
     if (!hit) {
       this.select(null)
@@ -828,6 +844,11 @@ export class Annotations {
   }
 
   private pointerMove(e: ChartPointerEvent, dragging: boolean): void {
+    if (this.ruler && dragging && e.time !== null) {
+      this.ruler.points[1] = { time: e.time, price: e.price }
+      this.handle.redraw('overlay')
+      return
+    }
     const draft = this.draft
     if (draft) {
       if (TOOLS[draft.ann.type].freehand) {
@@ -869,6 +890,7 @@ export class Annotations {
   }
 
   private pointerUp(e: ChartPointerEvent): void {
+    if (this.clearRuler()) return
     const draft = this.draft
     if (draft) {
       const spec = TOOLS[draft.ann.type]
@@ -924,7 +946,7 @@ export class Annotations {
   }
 
   private cursor(e: ChartPointerEvent): string | null {
-    if (this.activeTool || this.draft) return 'crosshair'
+    if (this.activeTool || this.draft || this.ruler) return 'crosshair'
     if (this.drag) return 'grabbing'
     return e.inMainPane && this.hitTest(e.point) ? 'pointer' : null
   }
@@ -940,7 +962,7 @@ export class Annotations {
     } else if (e.key === 'Escape') {
       // A no-op Escape must not preventDefault, or the browser can't use it
       // to leave fullscreen.
-      if (this.draft || this.activeTool) this.setTool(null)
+      if (this.ruler || this.draft || this.activeTool) this.setTool(null)
       else if (this.selectedId) this.select(null)
       else return
     } else if (
@@ -952,6 +974,13 @@ export class Annotations {
       return
     }
     e.preventDefault()
+  }
+
+  private clearRuler(): boolean {
+    if (!this.ruler) return false
+    this.ruler = null
+    this.handle.redraw('overlay')
+    return true
   }
 
   private onDblClick = (e: MouseEvent): void => {

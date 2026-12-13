@@ -78,7 +78,7 @@ export interface ToolSpec {
   draw(ctx: CanvasRenderingContext2D, r: Resolved, env: DrawEnv): void
   hit(r: Resolved, p: Px): boolean
   /** Where the drawing's `text` goes as a caption (types that draw it themselves omit this). */
-  caption?(r: Resolved, env: DrawEnv): LabelAnchor
+  caption?(r: Resolved, env: DrawEnv): LabelAnchor | undefined
   /** Show the price on the price axis, like a horizontal line. */
   badge?: true
   /** The drawing is its text: edit it on placement and double-click. */
@@ -245,6 +245,8 @@ const THIN = new Set<AnnotationType>([
   'longPosition',
   'shortPosition',
   'measure',
+  'priceRange',
+  'dateRange',
 ])
 // Filled with the line color, translucent, unless styled.
 const FILLED = new Set<AnnotationType>([
@@ -255,11 +257,19 @@ const FILLED = new Set<AnnotationType>([
   'pitchfork',
   'regression',
   'measure',
+  'priceRange',
+  'dateRange',
 ])
 // A solid box in the line color.
 const BOXED = new Set<AnnotationType>(['callout', 'priceLabel'])
 // Text on a colored box: white unless styled.
-const WHITE_TEXT = new Set<AnnotationType>(['callout', 'priceLabel', 'measure'])
+const WHITE_TEXT = new Set<AnnotationType>([
+  'callout',
+  'priceLabel',
+  'measure',
+  'priceRange',
+  'dateRange',
+])
 const DEFAULT_FILL_ALPHA = 0.15
 
 export function resolveStyle(
@@ -308,6 +318,7 @@ export function effectiveStyle(
     arrow: r.arrow,
   }
   if (r.fill) out.fillColor = withAlpha(r.fill, r.fillAlpha)
+  if (ann.type === 'trendline') out.showStats = !!ann.style.showStats
   return out
 }
 
@@ -319,6 +330,12 @@ function defaultColor(ann: Annotation, theme: ChartTheme): string {
   if (ann.type === 'text') return theme.axisTextColor
   if (ann.type === 'longPosition' || ann.type === 'shortPosition') {
     return theme.axisTextColor
+  }
+  if (
+    (ann.type === 'measure' || ann.type === 'priceRange') &&
+    ann.points[1]!.price < ann.points[0]!.price
+  ) {
+    return theme.downColor
   }
   if (ann.shape === 'arrowUp') return theme.upColor
   if (ann.shape === 'arrowDown') return theme.downColor

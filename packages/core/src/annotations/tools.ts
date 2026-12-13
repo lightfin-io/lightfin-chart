@@ -34,8 +34,9 @@ export function drawAnnotation(
   const spec = TOOLS[r.ann.type]
   clearLabelBox(r.ann)
   spec.draw(ctx, r, env)
-  if (r.ann.text && spec.caption) {
-    fillLabel(ctx, r, r.ann.text, spec.caption(r, env))
+  if (r.ann.text) {
+    const anchor = spec.caption?.(r, env)
+    if (anchor) fillLabel(ctx, r, r.ann.text, anchor)
   }
 }
 

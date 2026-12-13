@@ -6,7 +6,8 @@ import type { UTCTimestamp } from '../data/types'
  *
  * Lines:
  *   - `trendline` [2] — a segment; `style.extend` makes it a ray or a full
- *     line, `style.arrow` adds arrowheads.
+ *     line, `style.arrow` adds arrowheads, and `style.showStats` makes it an Info line.
+ *   - `trendAngle` [2] — a line with its on-screen slope in degrees.
  *   - `hline` [1] / `vline` [1] — a horizontal line at a price / vertical
  *     line at a time.
  *   - `hray` [1] — a horizontal line from its point to the right.
@@ -49,9 +50,12 @@ import type { UTCTimestamp } from '../data/types'
  *     also the box's left edge), target (second point, also its right edge),
  *     and stop (third point's price), with risk/reward.
  *   - `measure` [2] — the price change, bars, and time between two points.
+ *   - `priceRange` [2] / `dateRange` [2] — the price change or the bars and
+ *     elapsed time, respectively, measured between two points.
  */
 export type AnnotationType =
   | 'trendline'
+  | 'trendAngle'
   | 'hline'
   | 'vline'
   | 'hray'
@@ -76,6 +80,8 @@ export type AnnotationType =
   | 'longPosition'
   | 'shortPosition'
   | 'measure'
+  | 'priceRange'
+  | 'dateRange'
 
 /**
  * A marker's shape. `arrowUp` sits below its point pointing up at it,
@@ -117,10 +123,12 @@ export interface AnnotationStyle {
   italic?: boolean
   /** Caption/label color. Default: the line color (callout and price label: white). */
   textColor?: string
-  /** Trend line and channel: run past these ends to the pane's edge. Default none. */
+  /** Trend line, trend angle, and channel: run past these ends to the pane's edge. Default none. */
   extend?: LineEnds
-  /** Trend line: arrowheads on these ends. Default none. */
+  /** Trend line and trend angle: arrowheads on these ends. Default none. */
   arrow?: LineEnds
+  /** Trend line: show the price change, bar count, and elapsed time. Default false. */
+  showStats?: boolean
 }
 
 /**

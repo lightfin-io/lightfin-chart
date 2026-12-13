@@ -30,6 +30,7 @@ const STYLE_FIELDS = [
   'textColor',
   'extend',
   'arrow',
+  'showStats',
 ]
 // Unix seconds stay below this until the year 5138; larger is milliseconds.
 const MAX_SECONDS = 1e11
@@ -162,7 +163,7 @@ function validateStyle(style: Record<string, unknown>): string[] {
       errors.push(`style.${key} must be a positive number`)
     }
   }
-  for (const key of ['bold', 'italic']) {
+  for (const key of ['bold', 'italic', 'showStats']) {
     if (style[key] !== undefined && typeof style[key] !== 'boolean') {
       errors.push(`style.${key} must be a boolean`)
     }

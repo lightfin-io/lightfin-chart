@@ -141,6 +141,14 @@ export const ICONS = {
     <circle cx="3.75" cy="14.25" r="1.75"/>
     <circle cx="14.25" cy="3.75" r="1.75"/>
   </svg>`,
+  infoLine: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 13L15 3M10 12h5m-5 3h5"/>
+    <circle cx="3" cy="13" r="1"/>
+    <circle cx="15" cy="3" r="1"/>
+  </svg>`,
+  trendAngle: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M14 4L3 14h12M8 9.5a6.7 6.7 0 0 1 1.7 4.5"/>
+  </svg>`,
   hline: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M1.5 9h5.75M10.75 9h5.75"/>
     <circle cx="9" cy="9" r="1.75"/>
@@ -259,6 +267,12 @@ export const ICONS = {
   </svg>`,
   measure: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M9 2.5v13M2.5 9h13M6.75 4.75L9 2.5l2.25 2.25M13.25 6.75L15.5 9l-2.25 2.25"/>
+  </svg>`,
+  priceRange: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 3h12M3 15h12M9 5v8M7 7l2-2 2 2M7 11l2 2 2-2"/>
+  </svg>`,
+  dateRange: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 3v12M15 3v12M5 9h8M7 7 5 9l2 2M11 7l2 2-2 2"/>
   </svg>`,
   magnet: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M4 2.5v6.5a5 5 0 0010 0V2.5h-3V9a2 2 0 01-4 0V2.5zM4 5.5h3M11 5.5h3"/>

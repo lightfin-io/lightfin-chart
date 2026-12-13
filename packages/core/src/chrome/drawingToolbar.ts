@@ -51,6 +51,7 @@ const POSITION: Controls = {
 
 const CONTROLS: Record<AnnotationType, Controls> = {
   trendline: { ...LINE, ends: 'line' },
+  trendAngle: { ...LABELLED_LINE, ends: 'line' },
   hline: LINE,
   vline: LINE,
   hray: LINE,
@@ -81,6 +82,8 @@ const CONTROLS: Record<AnnotationType, Controls> = {
   longPosition: POSITION,
   shortPosition: POSITION,
   measure: { color: 'Color', font: 'always' },
+  priceRange: { ...SHAPE, font: 'always' },
+  dateRange: { ...SHAPE, font: 'always' },
 }
 
 const FONT_SIZES = [10, 11, 12, 14, 16, 20, 24, 28, 32, 40]
@@ -398,7 +401,7 @@ export function createDrawingToolbar(
         ),
       )
     }
-    if (c.font === 'always' || (c.font && ann.text)) {
+    if (c.font === 'always' || (c.font && (ann.text || ann.style.showStats))) {
       if (!c.colorIsText) {
         bar.append(
           colorButton(
