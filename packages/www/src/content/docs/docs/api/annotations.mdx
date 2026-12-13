@@ -95,6 +95,16 @@ freehand stroke sampled along a drag. Markers take a `shape` —
   the reference price change per bar. The other rays use time × price ratios
   relative to that slope, in the direction of the second anchor.
   [Gann Fan reference](https://www.metatrader5.com/en/terminal/help/objects/gann/gann_fan)
+- `gannBox` spans two opposite corners. Its price and time levels (0, 0.25,
+  0.382, 0.5, 0.618, 0.75, and 1) are measured from the first anchor, and
+  `hiddenLevels` hides a level in both directions.
+- `gannSquare` runs from an origin corner to the opposite one: a 5×5 grid,
+  the Gann fan's rays, and arcs around the origin, clipped to the square, with
+  its bars, price range, and price per bar. `gannSquareFixed` draws the same
+  but keeps its price per bar: placed, it is square on screen, and dragging
+  either corner resizes it along its diagonal. The ratio lives in the anchors,
+  so zooming the price scale stretches it like any other drawing.
+  [Gann square reference](https://www.tradingview.com/support/solutions/43000518149-gann-square-drawing-tool/)
 - `elliottImpulse` and `elliottCorrection` take the start of the sequence
   followed by each wave endpoint. The endpoints are labelled 1–5 and A–C,
   respectively. [Elliott Wave reference](https://www.elliottwave.com/free/introduction-to-the-wave-principle/)
@@ -140,7 +150,7 @@ freehand stroke sampled along a drag. Markers take a `shape` —
 | `clone(id)`                 | `string \| null` | Duplicate a drawing, offset, visible, and selected. |
 | `list(group?)` / `toJSON()` | `Annotation[]` | JSON-safe copies, oldest first. `toJSON()` is every drawing. |
 | `get(id)`                   | `Annotation \| null` | One drawing.                                |
-| `fibLevels(id)`             | `readonly number[] \| null` | Supported Fibonacci ratios for the drawing. |
+| `fibLevels(id)`             | `readonly number[] \| null` | Supported level ratios for the drawing. |
 | `effectiveStyle(id)`        | `AnnotationStyle \| null` | Its style with theme defaults filled in — for a style editor. |
 | `bringToFront(id)` / `sendToBack(id)` | `void` | Reorder draw depth.                             |
 | `editText(id)`              | `void`         | Edit a drawing's text/caption in place.           |
@@ -230,7 +240,7 @@ interface Annotation {
 `arrow` (`'none' | 'start' | 'end' | 'both'`) for lines, `showStats` for
 trend lines, and `pitchfork` for pitchforks. `update()` takes an
 `AnnotationPatch` with optional `points`, `style`, `text`, `shape`, `locked`, and
-`hidden` fields, plus `hiddenLevels` for Fibonacci drawings. Set a `style`
+`hidden` fields, plus `hiddenLevels` for drawings with levels. Set a `style`
 field to `undefined` to restore its default.
 
 Hide or show an individual drawing with `drawings.update(id, { hidden: true })`

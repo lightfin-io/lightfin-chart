@@ -55,6 +55,12 @@ import type { UTCTimestamp } from '../data/types'
  *
  * Gann and patterns:
  *   - `gannFan` [2] — rays from the first point, with the second defining the 1×1 slope.
+ *   - `gannBox` [2] — price and time levels across the box between the points,
+ *     measured from the first.
+ *   - `gannSquare` [2] — a grid, fan, and arcs from the first point across the
+ *     box to the second.
+ *   - `gannSquareFixed` [2] — a `gannSquare` that keeps its price per bar:
+ *     square on screen when placed, and resized along its diagonal.
  *   - `elliottImpulse` [6] — the start and five wave endpoints, labelled 1–5.
  *   - `elliottCorrection` [4] — the start and three wave endpoints, labelled A–C.
  *   - `elliottTriangle` [6] — the start and five wave endpoints, labelled A–E.
@@ -116,6 +122,9 @@ export type AnnotationType =
   | 'fibWedge'
   | 'pitchfan'
   | 'gannFan'
+  | 'gannBox'
+  | 'gannSquareFixed'
+  | 'gannSquare'
   | 'elliottImpulse'
   | 'elliottCorrection'
   | 'elliottTriangle'

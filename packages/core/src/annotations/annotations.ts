@@ -66,7 +66,7 @@ const CLONE_OFFSET = 16
 const LINE_HEIGHT = 1.3
 
 type Drag = { ann: Annotation; moved: boolean } & (
-  | { kind: 'handle'; handle: readonly [number, number] }
+  | { kind: 'handle'; handle: readonly [number, number]; perBar?: number }
   | { kind: 'move'; from: Px; orig: AnnotationPoint[] }
 )
 
@@ -281,7 +281,7 @@ export class Annotations {
     return ann ? copy(ann) : null
   }
 
-  /** The supported Fibonacci ratios for a drawing, or null for other drawings or unknown ids. */
+  /** The level ratios a drawing supports, or null for drawings without levels or unknown ids. */
   fibLevels(id: string): readonly number[] | null {
     const levels = fibLevels(this.find(id)?.type)
     return levels ? [...levels] : null
@@ -345,7 +345,7 @@ export class Annotations {
   /**
    * Move, restyle, relabel, reshape, lock, or hide a drawing. Style is merged
    * over the current style; an `undefined` field reverts to its default.
-   * Set `hiddenLevels` to `[]` to show all Fibonacci levels again.
+   * Set `hiddenLevels` to `[]` to show all levels again.
    * Throws, changing nothing, if the result is malformed.
    */
   update(id: string, patch: AnnotationPatch): void {
@@ -756,7 +756,15 @@ export class Annotations {
     if (this.selectedId !== hit.ann.id) return false
     if (this.isLocked(hit.ann)) return this.claim(e)
     this.drag = hit.handle
-      ? { kind: 'handle', ann: hit.ann, handle: hit.handle, moved: false }
+      ? {
+          kind: 'handle',
+          ann: hit.ann,
+          handle: hit.handle,
+          perBar: TOOLS[hit.ann.type].keepRatio
+            ? this.perBar(hit.ann.points)
+            : undefined,
+          moved: false,
+        }
       : {
           kind: 'move',
           ann: hit.ann,
@@ -886,6 +894,8 @@ export class Annotations {
       const [a, b] = drag.handle
       drag.ann.points[a]!.time = e.time
       drag.ann.points[b]!.price = e.price
+      if (TOOLS[drag.ann.type].keepRatio)
+        this.keepRatio(drag.ann.points, a, drag.perBar)
     } else {
       // Whole bars horizontally so points stay on bar times; free in price.
       drag.ann.points = this.shifted(
@@ -936,7 +946,8 @@ export class Annotations {
 
   /** Set the points a draft's tool derives, once only its last click is left. */
   private derive(draft: Draft): void {
-    const { derive } = TOOLS[draft.ann.type]
+    const { derive, keepRatio } = TOOLS[draft.ann.type]
+    if (keepRatio) this.keepRatio(draft.ann.points, 1)
     const n = clicks(draft)
     if (!derive || draft.placed < n - 1) return
     const { points } = draft.ann
@@ -950,6 +961,40 @@ export class Annotations {
       const point = this.toPoint(p)
       if (point) points[n + i] = point
     })
+  }
+
+  /** Price per bar between two points, if they span both. */
+  private perBar([a, b]: readonly AnnotationPoint[]): number | undefined {
+    const xa = this.chart.timeToCoordinate(a!.time)
+    const xb = this.chart.timeToCoordinate(b!.time)
+    if (xa === null || xb === null) return undefined
+    const bars = Math.abs(xb - xa) / this.chart.timeScale().barWidth
+    return Math.abs(b!.price - a!.price) / bars || undefined
+  }
+
+  /**
+   * Move point `i`'s price, on its side of the other point, to `perBar` per
+   * bar from it: by default, a square on screen.
+   */
+  private keepRatio(
+    points: AnnotationPoint[],
+    i: number,
+    perBar?: number,
+  ): void {
+    const p = points[i]!
+    const other = points[1 - i]!
+    const x = this.chart.timeToCoordinate(p.time)
+    const ox = this.chart.timeToCoordinate(other.time)
+    if (x === null || ox === null) return
+    const { barWidth } = this.chart.timeScale()
+    const k =
+      perBar ??
+      Math.abs(
+        this.chart.coordinateToPrice(0) -
+          this.chart.coordinateToPrice(barWidth),
+      )
+    const sign = p.price >= other.price ? 1 : -1
+    p.price = other.price + (sign * k * Math.abs(x - ox)) / barWidth
   }
 
   private commitDraft(): void {

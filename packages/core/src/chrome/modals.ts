@@ -224,7 +224,7 @@ export function openDrawingSettingsModal(
       })
       if (checks) {
         const group = el('fieldset', 'lf-fib-levels')
-        group.append(el('legend', '', 'Fibonacci levels'))
+        group.append(el('legend', '', 'Levels'))
         const grid = el('div')
         for (const { level, control } of checks) {
           const label = el('label')

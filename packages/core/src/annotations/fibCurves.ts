@@ -9,9 +9,16 @@ import {
   levelColor,
   trend,
 } from './fib'
-import { distanceToRay } from './gann'
 import type { Px } from './geometry'
-import { add, distToSegment, extendLine, mid, scale, sub } from './geometry'
+import {
+  add,
+  distToSegment,
+  distanceToRay,
+  extendLine,
+  mid,
+  scale,
+  sub,
+} from './geometry'
 
 const TAU = Math.PI * 2
 const dist = (a: Px, b: Px) => Math.hypot(b.x - a.x, b.y - a.y)

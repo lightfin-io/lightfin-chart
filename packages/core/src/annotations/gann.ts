@@ -1,7 +1,9 @@
-import type { ToolSpec } from './draw'
-import { HIT_SLOP, fillText, stroke } from './draw'
+import type { DrawEnv, Resolved, ToolSpec } from './draw'
+import { HIT_SLOP, fillText, line, stroke } from './draw'
+import type { Levels } from './fib'
+import { BOX_LEVELS, drawLevels, hitLevels, levelColor } from './fib'
 import type { Px } from './geometry'
-import { inBox } from './geometry'
+import { crisp, distanceToRay, exit, extendLine, inBox, sub } from './geometry'
 
 // Time × price. Lead with 1×1 so it keeps its label where rays converge.
 const RATIOS = [
@@ -27,25 +29,7 @@ function rays(origin: Px, anchor: Px) {
   }))
 }
 
-/** Where a ray leaves the plot. */
-export function exit(origin: Px, ray: Px, min: Px, max: Px): Px | null {
-  const tx = ray.x ? ((ray.x > 0 ? max.x : min.x) - origin.x) / ray.x : Infinity
-  const ty = ray.y ? ((ray.y > 0 ? max.y : min.y) - origin.y) / ray.y : Infinity
-  const t = Math.min(tx, ty)
-  if (!Number.isFinite(t) || t <= 0) return null
-  const point = { x: origin.x + t * ray.x, y: origin.y + t * ray.y }
-  return inBox(point, min, max, 1e-6) ? point : null
-}
-
-export function distanceToRay(p: Px, origin: Px, ray: Px): number {
-  const x = p.x - origin.x
-  const y = p.y - origin.y
-  const length = Math.hypot(ray.x, ray.y)
-  if (!length || x * ray.x + y * ray.y <= 0) return Math.hypot(x, y)
-  return Math.abs(x * (ray.y / length) - y * (ray.x / length))
-}
-
-export const GANN_FAN: ToolSpec = {
+const GANN_FAN: ToolSpec = {
   points: 2,
   handles: [
     [0, 0],
@@ -100,3 +84,185 @@ export const GANN_FAN: ToolSpec = {
     baseline: 'bottom',
   }),
 }
+
+const box = ([a, b]: Px[]) => ({
+  left: Math.min(a!.x, b!.x),
+  right: Math.max(a!.x, b!.x),
+  top: Math.min(a!.y, b!.y),
+  bottom: Math.max(a!.y, b!.y),
+})
+
+/** A Gann box's price levels (shaded between) and time levels, measured from the first point. */
+function gannBox({ px }: Resolved): [price: Levels, time: Levels] {
+  const [a, b] = px
+  const d = sub(b!, a!)
+  const { left, right, top, bottom } = box(px)
+  return [
+    {
+      levels: BOX_LEVELS,
+      at: level => [
+        { x: left, y: a!.y + d.y * level },
+        { x: right, y: a!.y + d.y * level },
+      ],
+      label: (level, [s]) => [
+        String(level),
+        { x: s.x - 4, y: s.y, align: 'right', baseline: 'middle' },
+      ],
+    },
+    {
+      levels: BOX_LEVELS,
+      at: level => [
+        { x: a!.x + d.x * level, y: top },
+        { x: a!.x + d.x * level, y: bottom },
+      ],
+      label: (level, [s]) => [
+        String(level),
+        { x: s.x, y: s.y - 3, align: 'center', baseline: 'bottom' },
+      ],
+      bands: false,
+    },
+  ]
+}
+
+const CORNERS = [
+  [0, 0],
+  [1, 1],
+  [0, 1],
+  [1, 0],
+] as const
+
+/** Top-left inside the box. */
+const boxCaption: ToolSpec['caption'] = ({ px }) => {
+  const { left, top } = box(px)
+  return { x: left + 4, y: top + 4, align: 'left', baseline: 'top' }
+}
+
+// A Gann square's grid is CELLS × CELLS; its arcs' radii are in cells,
+// as hypotenuses of time × price steps.
+const CELLS = 5
+const ARCS = [
+  [1, 0],
+  [1, 1],
+  [1.5, 0],
+  [2, 0],
+  [2, 1],
+  [3, 0],
+  [3, 1],
+  [4, 0],
+  [4, 1],
+  [5, 0],
+  [5, 1],
+].map(([t, p]) => Math.hypot(t!, p!))
+
+/**
+ * A Gann square from its first point (the origin corner) to its second:
+ * the grid, the fan's rays and arcs around the origin, clipped to the
+ * square, then its border and its bars, price range, and price per bar.
+ */
+function drawSquare(
+  ctx: CanvasRenderingContext2D,
+  r: Resolved,
+  { dpr, barWidth, formatPrice }: DrawEnv,
+): void {
+  const { ann, px, style } = r
+  const [a, b] = px
+  const d = sub(b!, a!)
+  const w = style.lineWidth
+  const left = crisp(box(px).left, w, dpr)
+  const right = crisp(box(px).right, w, dpr)
+  const top = crisp(box(px).top, w, dpr)
+  const bottom = crisp(box(px).bottom, w, dpr)
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(left, top, right - left, bottom - top)
+  ctx.clip()
+  stroke(ctx, { ...style, color: levelColor(r, 0) })
+  ctx.beginPath()
+  for (let k = 1; k < CELLS; k++) {
+    const x = crisp(a!.x + (d.x * k) / CELLS, w, dpr)
+    const y = crisp(a!.y + (d.y * k) / CELLS, w, dpr)
+    ctx.moveTo(x, top)
+    ctx.lineTo(x, bottom)
+    ctx.moveTo(left, y)
+    ctx.lineTo(right, y)
+  }
+  ctx.stroke()
+  ARCS.forEach((radius, i) => {
+    stroke(ctx, { ...style, color: levelColor(r, i + 1) })
+    ctx.beginPath()
+    ctx.ellipse(
+      a!.x,
+      a!.y,
+      (Math.abs(d.x) * radius) / CELLS,
+      (Math.abs(d.y) * radius) / CELLS,
+      0,
+      0,
+      Math.PI * 2,
+    )
+    ctx.stroke()
+  })
+  RATIOS.forEach(([time, price], i) => {
+    stroke(ctx, { ...style, color: levelColor(r, i + 1) })
+    line(
+      ctx,
+      ...extendLine(a!, { x: a!.x + d.x * time, y: a!.y + d.y * price }, 'end'),
+    )
+  })
+  ctx.restore()
+  stroke(ctx, style)
+  ctx.strokeRect(left, top, right - left, bottom - top)
+
+  const bars = Math.round(Math.abs(d.x) / barWidth)
+  const range = Math.abs(ann.points[1]!.price - ann.points[0]!.price)
+  const up = b!.y < a!.y
+  fillText(
+    ctx,
+    style,
+    `${bars} bars, ${formatPrice(range)}${bars ? ` (${formatPrice(range / bars)}/bar)` : ''}`,
+    {
+      x: (left + right) / 2,
+      y: up ? top - 4 : bottom + 4,
+      align: 'center',
+      baseline: up ? 'bottom' : 'top',
+    },
+    style.textColor,
+  )
+}
+
+const gannSquare: ToolSpec = {
+  points: 2,
+  handles: CORNERS,
+  draw: drawSquare,
+  hit: ({ px: [a, b] }, p) => inBox(p, a!, b!, HIT_SLOP),
+  caption: boxCaption,
+}
+
+export const GANN_TOOLS = {
+  gannFan: GANN_FAN,
+
+  gannBox: {
+    points: 2,
+    handles: CORNERS,
+    draw(ctx, r, env) {
+      const [price, time] = gannBox(r)
+      drawLevels(ctx, r, env, price)
+      drawLevels(ctx, r, env, time)
+    },
+    hit(r, p) {
+      const [price, time] = gannBox(r)
+      return hitLevels(r, p, price) || hitLevels(r, p, time)
+    },
+    caption: boxCaption,
+  },
+
+  gannSquare,
+
+  gannSquareFixed: {
+    ...gannSquare,
+    handles: [
+      [0, 0],
+      [1, 1],
+    ],
+    keepRatio: true,
+  },
+} satisfies Record<string, ToolSpec>

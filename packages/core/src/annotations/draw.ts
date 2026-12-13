@@ -79,6 +79,11 @@ export interface ToolSpec {
    * price, and dragging it sets exactly those two.
    */
   handles: readonly (readonly [number, number])[]
+  /**
+   * Two points whose price per bar holds: placing makes them a square on
+   * screen, and dragging either keeps the ratio they had.
+   */
+  keepRatio?: true
   /** Where handle `i` is drawn, when not at its points (see {@link handles}). */
   handleAt?(r: Resolved, i: number): Px
   draw(ctx: CanvasRenderingContext2D, r: Resolved, env: DrawEnv): void
@@ -253,6 +258,9 @@ const THIN = new Set<AnnotationType>([
   'fibWedge',
   'pitchfan',
   'gannFan',
+  'gannBox',
+  'gannSquareFixed',
+  'gannSquare',
   'channel',
   'flatTopBottom',
   'disjointChannel',

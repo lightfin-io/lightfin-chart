@@ -1,6 +1,5 @@
 import type { DrawEnv, LabelAnchor, Resolved, ToolSpec } from './draw'
 import { HIT_SLOP, fillText, line, stroke } from './draw'
-import { distanceToRay, exit } from './gann'
 import type { Px } from './geometry'
 import {
   FAR,
@@ -8,6 +7,8 @@ import {
   crisp,
   distToPolyline,
   distToSegment,
+  distanceToRay,
+  exit,
   extendLine,
   mid,
   scale,
@@ -27,7 +28,8 @@ const TIME_ZONE_LEVELS = [0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89] as const
 const TIME_LEVELS = [
   0, 0.382, 0.5, 0.618, 1, 1.382, 1.618, 2, 2.382, 2.618, 3, 3.618, 4.236,
 ] as const
-const SPEED_LEVELS = [0, 0.25, 0.382, 0.5, 0.618, 0.75, 1] as const
+// A box's divisions: the speed resistance fan's and the Gann box's.
+export const BOX_LEVELS = [0, 0.25, 0.382, 0.5, 0.618, 0.75, 1] as const
 export const ARC_LEVELS = [0.236, 0.382, 0.5, 0.618, 0.786, 1] as const
 export const CIRCLE_LEVELS = [...ARC_LEVELS, 1.618, 2.618, 3.618, 4.236]
 export const PITCHFAN_LEVELS = [0.25, 0.382, 0.5, 0.618, 0.75, 1] as const
@@ -39,7 +41,8 @@ export const LEVELS: Partial<Record<AnnotationType, readonly number[]>> = {
   fibChannel: CHANNEL_LEVELS,
   fibTimeZone: TIME_ZONE_LEVELS,
   trendFibTime: TIME_LEVELS,
-  fibSpeedFan: SPEED_LEVELS,
+  fibSpeedFan: BOX_LEVELS,
+  gannBox: BOX_LEVELS,
   fibCircles: CIRCLE_LEVELS,
   fibSpeedArcs: ARC_LEVELS,
   fibWedge: ARC_LEVELS,
@@ -74,7 +77,7 @@ export const isHidden = ({ ann }: Resolved, level: number): boolean =>
 
 type Segment = readonly [Px, Px]
 
-interface Levels {
+export interface Levels {
   levels: readonly number[]
   /** A level's line, in CSS px. */
   at(level: number): Segment
@@ -104,7 +107,7 @@ function snap([a, b]: Segment, lineWidth: number, dpr: number): Segment {
 }
 
 /** Shaded bands between levels, then each level's line and label. */
-function drawLevels(
+export function drawLevels(
   ctx: CanvasRenderingContext2D,
   r: Resolved,
   env: DrawEnv,
@@ -141,7 +144,7 @@ function drawLevels(
   })
 }
 
-function hitLevels(r: Resolved, p: Px, { levels, at }: Levels): boolean {
+export function hitLevels(r: Resolved, p: Px, { levels, at }: Levels): boolean {
   return levels.some(
     level => !isHidden(r, level) && distToSegment(p, ...at(level)) <= HIT_SLOP,
   )
@@ -279,7 +282,7 @@ function speedFan({ px: [a, b] }: Resolved) {
   const d = sub(b!, a!)
   const side = { x: Math.sign(d.x) || 1, y: Math.sign(d.y) || 1 }
   const price: Levels = {
-    levels: SPEED_LEVELS,
+    levels: BOX_LEVELS,
     at: level => [
       { x: a!.x, y: a!.y + d.y * level },
       { x: b!.x, y: a!.y + d.y * level },
@@ -296,7 +299,7 @@ function speedFan({ px: [a, b] }: Resolved) {
     bands: false,
   }
   const time: Levels = {
-    levels: SPEED_LEVELS,
+    levels: BOX_LEVELS,
     at: level => [
       { x: a!.x + d.x * level, y: a!.y },
       { x: a!.x + d.x * level, y: b!.y },
@@ -312,7 +315,7 @@ function speedFan({ px: [a, b] }: Resolved) {
     ],
     bands: false,
   }
-  const rays = SPEED_LEVELS.flatMap((level, i) => [
+  const rays = BOX_LEVELS.flatMap((level, i) => [
     { level, i, dir: { x: d.x, y: d.y * level } },
     { level, i, dir: { x: d.x * level, y: d.y } },
   ])

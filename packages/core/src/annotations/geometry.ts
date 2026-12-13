@@ -37,6 +37,25 @@ export function inBox(p: Px, a: Px, b: Px, pad = 0): boolean {
   )
 }
 
+/** Where a ray from `origin` in direction `ray` leaves the box from `min` to `max`. */
+export function exit(origin: Px, ray: Px, min: Px, max: Px): Px | null {
+  const tx = ray.x ? ((ray.x > 0 ? max.x : min.x) - origin.x) / ray.x : Infinity
+  const ty = ray.y ? ((ray.y > 0 ? max.y : min.y) - origin.y) / ray.y : Infinity
+  const t = Math.min(tx, ty)
+  if (!Number.isFinite(t) || t <= 0) return null
+  const point = { x: origin.x + t * ray.x, y: origin.y + t * ray.y }
+  return inBox(point, min, max, 1e-6) ? point : null
+}
+
+/** Distance from `p` to the ray from `origin` in direction `ray`. */
+export function distanceToRay(p: Px, origin: Px, ray: Px): number {
+  const x = p.x - origin.x
+  const y = p.y - origin.y
+  const length = Math.hypot(ray.x, ray.y)
+  if (!length || x * ray.x + y * ray.y <= 0) return Math.hypot(x, y)
+  return Math.abs(x * (ray.y / length) - y * (ray.x / length))
+}
+
 /** Whether `p` lies inside a polygon (even-odd rule). */
 export function inPolygon(p: Px, pts: readonly Px[]): boolean {
   let inside = false

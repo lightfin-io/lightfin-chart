@@ -549,6 +549,44 @@ describe('Annotations: placing tools', () => {
     expect(t.drawings.list()[1]!.points.map(p => p.price)).toEqual([50, 42, 54])
   })
 
+  it('places a fixed Gann square square on screen and keeps its price per bar', () => {
+    const t = setup()
+    t.drawings.setTool('gannSquareFixed')
+    t.down(100, 500)
+    t.move(200, 450)
+    t.up(200, 450)
+    // 10 bars right and above: 10 bars × 1 price unit per 10px.
+    const [square] = t.drawings.list()
+    expect(square!.points).toEqual([
+      { time: 600, price: 50 },
+      { time: 1200, price: 60 },
+    ])
+
+    t.drawings.update(square!.id, {
+      points: [
+        { time: 600, price: 50 },
+        { time: 1200, price: 80 },
+      ],
+    })
+    t.drawings.select(square!.id)
+    t.down(200, 200)
+    t.move(300, 210)
+    t.up(300, 210)
+    // 3 per bar, now over 20 bars.
+    expect(t.drawings.get(square!.id)!.points[1]).toEqual({
+      time: 1800,
+      price: 110,
+    })
+    t.down(100, 500)
+    t.move(100, 900)
+    t.up(100, 900)
+    // Dragged straight down, the first corner stays 20 bars × 3 below the second.
+    expect(t.drawings.get(square!.id)!.points[0]).toEqual({
+      time: 600,
+      price: 50,
+    })
+  })
+
   it('records a brush stroke along a drag, and draws nothing on a click', () => {
     const t = setup()
     t.drawings.setTool('brush')
@@ -1274,6 +1312,49 @@ describe('tool hit-testing', () => {
     expect(TOOLS.pitchfan.hit(r, { x: 300, y: 34 })).toBe(false)
     r.ann.hiddenLevels = [0.5]
     expect(TOOLS.pitchfan.hit(r, { x: 300, y: 25 })).toBe(false)
+  })
+
+  it('grids a Gann box with price and time levels from its first point', () => {
+    // Levels at y = 300 - 200·level and x = 100 + 200·level.
+    const r = resolved('gannBox', [
+      { x: 100, y: 300 },
+      { x: 300, y: 100 },
+    ])
+    expect(TOOLS.gannBox.hit(r, { x: 120, y: 200 })).toBe(true)
+    expect(TOOLS.gannBox.hit(r, { x: 150, y: 270 })).toBe(true)
+    expect(TOOLS.gannBox.hit(r, { x: 120, y: 212 })).toBe(false)
+    r.ann.hiddenLevels = [0.25, 0.5]
+    expect(TOOLS.gannBox.hit(r, { x: 120, y: 200 })).toBe(false)
+    expect(TOOLS.gannBox.hit(r, { x: 150, y: 270 })).toBe(false)
+  })
+
+  it('labels a Gann square with its bars, price range, and price per bar', () => {
+    const { ctx, fillText } = canvas()
+    const env = {
+      pane: { left: 0, top: 0, width: 500, height: 300 },
+      dpr: 1,
+      theme: DEFAULT_THEME,
+      barWidth: 10,
+      formatPrice: String,
+    }
+    const r = resolved('gannSquare', [
+      { x: 100, y: 250 },
+      { x: 300, y: 50 },
+    ])
+    r.ann.points = [
+      { time: 0, price: 10 },
+      { time: 1200, price: 50 },
+    ]
+    drawAnnotation(ctx, r, env)
+    expect(fillText.mock.calls.map(([text]) => text)).toEqual([
+      '20 bars, 40 (2/bar)',
+    ])
+    expect(TOOLS.gannSquare.hit(r, { x: 200, y: 150 })).toBe(true)
+    expect(TOOLS.gannSquare.hit(r, { x: 320, y: 150 })).toBe(false)
+    expect(handlePositions(r)).toHaveLength(4)
+    expect(
+      handlePositions({ ...r, ann: { ...r.ann, type: 'gannSquareFixed' } }),
+    ).toHaveLength(2)
   })
 
   it('winds a golden spiral through its second point, growing by φ a quarter turn', () => {

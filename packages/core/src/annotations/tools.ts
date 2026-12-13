@@ -2,7 +2,7 @@ import type { DrawEnv, Resolved, ToolSpec } from './draw'
 import { clearLabelBox, fillLabel, labelBox } from './draw'
 import { FIB_TOOLS } from './fib'
 import { FIB_CURVE_TOOLS } from './fibCurves'
-import { GANN_FAN } from './gann'
+import { GANN_TOOLS } from './gann'
 import type { Px } from './geometry'
 import { inBox } from './geometry'
 import { LABEL_TOOLS } from './labels'
@@ -20,7 +20,7 @@ export const TOOLS: Record<AnnotationType, ToolSpec> = {
   ...LINE_TOOLS,
   ...FIB_TOOLS,
   ...FIB_CURVE_TOOLS,
-  gannFan: GANN_FAN,
+  ...GANN_TOOLS,
   ...PATTERN_TOOLS,
   ...SHAPE_TOOLS,
   ...LABEL_TOOLS,

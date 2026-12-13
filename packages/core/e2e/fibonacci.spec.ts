@@ -87,11 +87,39 @@ const tools = [
     ],
     level: '0.75',
   },
+  {
+    title: 'Gann box',
+    type: 'gannBox',
+    anchors: [
+      [0.2, 0.7],
+      [0.45, 0.35],
+    ],
+    level: '0.618',
+  },
+  {
+    title: 'Gann square fixed',
+    type: 'gannSquareFixed',
+    anchors: [
+      [0.2, 0.7],
+      [0.3, 0.4],
+    ],
+    // Its corner keeps the price per bar, so drag it further right.
+    drag: [0.05, 0],
+  },
+  {
+    title: 'Gann square',
+    type: 'gannSquare',
+    anchors: [
+      [0.2, 0.7],
+      [0.45, 0.35],
+    ],
+  },
 ] as const
 
 for (const tool of tools) {
   const { title, type, anchors } = tool
   const level = 'level' in tool ? tool.level : undefined
+  const [dx, dy] = 'drag' in tool ? tool.drag : [0, 0.07]
   test(`${title} is placed anchor by anchor, selectable, and editable`, async ({
     page,
   }) => {
@@ -130,14 +158,24 @@ for (const tool of tools) {
       expect(hidden!.hiddenLevels).toEqual([Number(level)])
     }
 
-    await page.mouse.move(...at(last))
+    const handle = await page.evaluate(
+      ({ time, price }) => ({
+        x: window.chart.timeToCoordinate(time)!,
+        y: window.chart.priceToCoordinate(price),
+      }),
+      original!.points.at(-1)!,
+    )
+    const x = origin.x + handle.x
+    const y = origin.y + handle.y
+    await page.mouse.move(x, y)
     await page.mouse.down()
-    await page.mouse.move(...at([last[0], last[1] + 0.07]), { steps: 4 })
+    await page.mouse.move(x + main.width * dx, y + main.height * dy, {
+      steps: 4,
+    })
     await page.mouse.up()
     const [edited] = await drawings()
     expect(edited!.points.slice(0, -1)).toEqual(original!.points.slice(0, -1))
-    expect(edited!.points.at(-1)!.price).toBeLessThan(
-      original!.points.at(-1)!.price,
-    )
+    const moved = edited!.points.at(-1)!.price - original!.points.at(-1)!.price
+    expect(dy ? moved < 0 : moved > 0).toBe(true)
   })
 }

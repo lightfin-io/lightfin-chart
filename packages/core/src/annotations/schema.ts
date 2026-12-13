@@ -68,6 +68,9 @@ export const annotationSchema = {
         'fibWedge',
         'pitchfan',
         'gannFan',
+        'gannBox',
+        'gannSquareFixed',
+        'gannSquare',
         'elliottImpulse',
         'elliottCorrection',
         'elliottTriangle',
@@ -115,6 +118,8 @@ export const annotationSchema = {
         'fibWedge [3]: arcs between rays from the tip (1) through 2 and 3. ' +
         'pitchfan [3]: rays from a pivot (1) through levels between two reactions (2, 3). ' +
         'gannFan [2]: rays from the pivot (1), with the 1×1 ray through point 2. ' +
+        'gannBox [2]: price and time levels across the box from 1 to 2. ' +
+        'gannSquare [2]: grid, fan, and arcs from corner 1 to corner 2. gannSquareFixed [2]: the same, kept at its price per bar. ' +
         'elliottImpulse [6]: start and five wave endpoints, labelled 1–5. ' +
         'elliottCorrection [4]: start and three wave endpoints, labelled A–C. ' +
         'elliottTriangle [6]: start and A–E. elliottDoubleCombo [4]: start and W, X, Y. elliottTripleCombo [6]: start and W, X, Y, X, Z. ' +
@@ -166,8 +171,8 @@ export const annotationSchema = {
       },
       uniqueItems: true,
       description:
-        'Level ratios to hide on Fibonacci drawings. Each type supports its own subset: fib 0–1, fibExtension 0–2.618, ' +
-        'fibChannel and trendFibTime 0–4.236, fibTimeZone the counts 0–89, fibSpeedFan 0, 0.25, 0.382, 0.5, 0.618, 0.75, 1, ' +
+        'Level ratios to hide on Fibonacci drawings and Gann boxes. Each type supports its own subset: fib 0–1, fibExtension 0–2.618, ' +
+        'fibChannel and trendFibTime 0–4.236, fibTimeZone the counts 0–89, fibSpeedFan and gannBox 0, 0.25, 0.382, 0.5, 0.618, 0.75, 1, ' +
         'fibCircles 0.236–4.236, fibSpeedArcs and fibWedge 0.236–1, pitchfan 0.25–1.',
     },
     id: {

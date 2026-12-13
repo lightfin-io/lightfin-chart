@@ -271,6 +271,19 @@ export const ICONS = {
   gannFan: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M2 16 8 2M2 16 12 2M2 16 16 2M2 16l14-10M2 16l14-6"/>
   </svg>`,
+  gannBox: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2" y="3" width="14" height="12"/>
+    <path d="M2 6h14M2 9h14M2 12h14M5.5 3v12M9 3v12M12.5 3v12" stroke-width="0.8"/>
+  </svg>`,
+  gannSquareFixed: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2" y="2" width="14" height="14"/>
+    <path d="M2 16 16 2M2 16l14-7M2 16 9 2M2 9a7 7 0 0 1 7 7" stroke-width="0.8"/>
+    <circle cx="16" cy="2" r="1.3" fill="currentColor" stroke="none"/>
+  </svg>`,
+  gannSquare: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2" y="2" width="14" height="14"/>
+    <path d="M2 16 16 2M2 16l14-7M2 16 9 2M2 9a7 7 0 0 1 7 7M2 5.5a10.5 10.5 0 0 1 10.5 10.5" stroke-width="0.8"/>
+  </svg>`,
   elliottImpulse: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="m1.5 15 3-5 2.5 2.5L11 5l2.5 2.5L16.5 2"/>
   </svg>`,
