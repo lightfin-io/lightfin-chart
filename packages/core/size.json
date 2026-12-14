@@ -8,7 +8,7 @@
   {
     "name": "chrome",
     "passed": true,
-    "size": 35920,
+    "size": 35990,
     "sizeLimit": 39600
   },
   {
@@ -50,7 +50,7 @@
   {
     "name": "everything (core + chrome + annotations + price lines + indicators)",
     "passed": true,
-    "size": 74406,
+    "size": 74395,
     "sizeLimit": 81900
   }
 ]

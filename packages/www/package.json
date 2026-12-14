@@ -11,7 +11,7 @@
     "build": "bun run gen && astro build",
     "preview": "astro preview",
     "preview:cf": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "deploy": "bun run --cwd ../.. build:www && wrangler deploy",
     "typecheck": "bun run gen && astro check"
   },
   "dependencies": {
