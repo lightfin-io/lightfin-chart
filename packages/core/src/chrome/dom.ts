@@ -42,8 +42,8 @@ export function menuItem(
   return b
 }
 
-function chartIcon(content: string): string {
-  return `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${content}</svg>`
+function chartIcon(content: string, strokeWidth = 1.2): string {
+  return `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${content}</svg>`
 }
 
 /** Drawing-tool icons: 28×28 filled geometry, shown at 28px on the left toolbar. */
@@ -193,40 +193,42 @@ const elliott = (left: string, right: string) =>
 export const ICONS = {
   candlestick: chartIcon(`
     <path d="M5.5 4v11M12.5 2v12"/>
-    <path d="M3.5 7h4v5h-4zM10.5 5h4v6h-4z" fill="currentColor"/>`),
+    <path d="M3.5 7h4v5h-4zM10.5 5h4v6h-4z" fill="currentColor" stroke="none"/>`, 0.9),
   hollowCandles: chartIcon(`
     <path d="M5.5 4v3m0 5v3M12.5 2v12"/>
     <path d="M3.5 7h4v5h-4z"/>
-    <path d="M10.5 5h4v6h-4z" fill="currentColor"/>`),
+    <path d="M10.5 5h4v6h-4z" fill="currentColor" stroke="none"/>`, 0.9),
   volumeCandles: chartIcon(`
     <path d="M4 4v3m0 5v3M12 2v12"/>
     <path d="M2.75 7h2.5v5h-2.5z"/>
-    <path d="M8.5 5h7v6h-7z" fill="currentColor"/>`),
+    <path d="M8.5 5h7v6h-7z" fill="currentColor" stroke="none"/>`, 0.9),
   bar: chartIcon(`
     <path d="M5.5 3v12M3.5 6h2M5.5 12h2M12.5 2.5v11M10.5 10h2M12.5 5h2"/>
-  `),
+  `, 0.9),
   highLow: chartIcon(
     '<rect x="3.5" y="6.5" width="4" height="8"/><rect x="10.5" y="3.5" width="4" height="8"/>',
+    0.9,
   ),
   heikinAshi: chartIcon(`
     <path d="M5.5 5v2m0 6v3M12.5 2v2m0 6v3"/>
-    <path d="M3.5 7h4v6h-4zM10.5 4h4v6h-4zM4 12l3-3m4 0 3-3"/>`),
+    <path d="M3.5 7h4v6h-4zM10.5 4h4v6h-4zM4 12l3-3m4 0 3-3"/>`, 0.9),
   line: chartIcon('<path d="M2.5 13.5l4-5 3 3 6-8"/>'),
   lineWithMarkers: chartIcon(`
     <path d="m2.5 13.5 3-3.75m2.1-.2 1 1m2-.25 5-6.8"/>
-    <circle cx="6.5" cy="8.5" r="1.5"/><circle cx="9.5" cy="11.5" r="1.5"/>`),
+    <circle cx="6.5" cy="8.5" r="1.5"/><circle cx="9.5" cy="11.5" r="1.5"/>`, 0.9),
   stepLine: chartIcon('<path d="M2.5 14h4V9h4v2h3V4h2.5"/>'),
   area: chartIcon(`
     <path d="M2.5 12l4-5 3 3 6-7v12.5h-13z" fill="currentColor" fill-opacity=".25" stroke="none"/>
     <path d="M2.5 12l4-5 3 3 6-7"/>`),
   hlcArea: chartIcon(`
     <path d="m2.5 8 4-4 3.5 2.5 5.5-4v7l-5.5 5-3.5-2.5-4 3z" fill="currentColor" fill-opacity=".18" stroke="none"/>
-    <path d="m2.5 8 4-4 3.5 2.5 5.5-4m-13 9.5 4-4 3.5 2.5 5.5-4.5m-13 9 4-3 3.5 2.5 5.5-5"/>`),
+    <path d="m2.5 8 4-4 3.5 2.5 5.5-4m-13 9.5 4-4 3.5 2.5 5.5-4.5m-13 9 4-3 3.5 2.5 5.5-5"/>`, 0.9),
   baseline: chartIcon(`
     <path d="M2 9h14" stroke-dasharray="1 2"/>
     <path d="m2.5 13.5 4-7.5 4 6 5-8"/>`),
   columns: chartIcon(
     '<path d="M2.5 15.5h13m-12-2v-5h2v5zm4.5 0v-10h2v10zm4.5 0v-7h2v7z"/>',
+    0.9,
   ),
   chartTypeChevron: chartIcon('<path d="m4.5 7 4.5 4 4.5-4"/>'),
   indicators: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -249,11 +251,11 @@ export const ICONS = {
   exitFullscreen: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M7 3.5V7H3.5M11 3.5V7h3.5M14.5 11H11v3.5M7 14.5V11H3.5"/>
   </svg>`,
-  eye: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  eye: `<svg class="lf-icon-fine" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M1.5 9s3-5.5 7.5-5.5S16.5 9 16.5 9 13.5 14.5 9 14.5 1.5 9 1.5 9z"/>
     <circle cx="9" cy="9" r="2.25"/>
   </svg>`,
-  eyeOff: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  eyeOff: `<svg class="lf-icon-fine" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M2.5 2.5l13 13M7.4 7.4a2.25 2.25 0 003.2 3.2M5 5.2C2.9 6.6 1.5 9 1.5 9s3 5.5 7.5 5.5c1.4 0 2.7-.5 3.8-1.2M14.6 11.9C15.9 10.6 16.5 9 16.5 9S13.5 3.5 9 3.5c-.6 0-1.2.1-1.8.2"/>
   </svg>`,
   settings: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -307,7 +309,7 @@ export const ICONS = {
       rings([4, 23], [24, 11]),
   ),
   text: drawIcon(`<path d="M6 5h16v2.15h-6.95V24h-2.1V7.15H6z"/>`),
-  trash: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  trash: `<svg class="lf-icon-fine" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M3 5h12M7 5V3.5h4V5M4.5 5l.75 10h7.5l.75-10M7.5 8v4.5M10.5 8v4.5"/>
   </svg>`,
   undo: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -653,7 +655,7 @@ export const ICONS = {
       arrowHead(23.8, 14, 14, 14, 3.6) +
       rings([5, 22], [24, 7]),
   ),
-  magnet: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  magnet: `<svg class="lf-icon-fine" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M4 2.5v6.5a5 5 0 0010 0V2.5h-3V9a2 2 0 01-4 0V2.5zM4 5.5h3M11 5.5h3"/>
   </svg>`,
   stayDrawing: drawIcon(

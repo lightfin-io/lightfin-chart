@@ -58,6 +58,8 @@
 .lf-toolbar-left .lf-sep { width: 28px; height: 1px; margin: 6px 0; }
 .lf-toolbar-left .lf-btn-icon { padding: 6px; }
 .lf-toolbar-left .lf-btn svg { width: 28px; height: 28px; }
+/* These shapes are dense, so the 18px art looks heavy when scaled to 28px. */
+.lf-toolbar-left .lf-icon-fine { stroke-width: 0.9; }
 .lf-sep { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--lf-axisBorderColor); }
 .lf-spacer { flex: 1; }
 
