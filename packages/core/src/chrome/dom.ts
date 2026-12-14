@@ -60,7 +60,8 @@ const n = (v: number) => {
 const ring = (cx: number, cy: number) =>
   `<path fill-rule="evenodd" d="M${n(cx)} ${n(cy)}m-2.5 0a2.5 2.5 0 1 1 5 0a2.5 2.5 0 1 1-5 0m1 0a1.5 1.5 0 1 1 3 0a1.5 1.5 0 1 1-3 0"/>`
 
-const rings = (...pts: [number, number][]) => pts.map(([x, y]) => ring(x, y)).join('')
+const rings = (...pts: [number, number][]) =>
+  pts.map(([x, y]) => ring(x, y)).join('')
 
 /** 1px filled segment, shortened so it meets the rings instead of crossing them. */
 function seg(
@@ -110,13 +111,7 @@ const vbar = (x: number, y: number, h: number) =>
 const poly = (pts: [number, number][]) =>
   `<path d="M${pts.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}z"/>`
 
-function rectRing(
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  t = 1,
-): string {
+function rectRing(x: number, y: number, w: number, h: number, t = 1): string {
   return `<path fill-rule="evenodd" d="M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}zM${n(x + t)} ${n(y + t)}h${n(w - 2 * t)}v${n(h - 2 * t)}h${n(2 * t - w)}z"/>`
 }
 
@@ -175,10 +170,12 @@ function trace(
 }
 
 /** The point at angle `a` (radians, clockwise from 3 o'clock) on a circle. */
-const polar = (cx: number, cy: number, r: number, a: number): [number, number] => [
-  cx + r * Math.cos(a),
-  cy + r * Math.sin(a),
-]
+const polar = (
+  cx: number,
+  cy: number,
+  r: number,
+  a: number,
+): [number, number] => [cx + r * Math.cos(a), cy + r * Math.sin(a)]
 
 const quadAt =
   (a: [number, number], c: [number, number], b: [number, number]) =>
@@ -226,38 +223,59 @@ const elliott = (left: string, right: string) =>
 
 /** Inline SVG icons (static strings; no external assets). */
 export const ICONS = {
-  candlestick: chartIcon(`
+  candlestick: chartIcon(
+    `
     <path d="M5.5 4v11M12.5 2v12"/>
-    <path d="M3.5 7h4v5h-4zM10.5 5h4v6h-4z" fill="currentColor" stroke="none"/>`, 0.9),
-  hollowCandles: chartIcon(`
+    <path d="M3.5 7h4v5h-4zM10.5 5h4v6h-4z" fill="currentColor" stroke="none"/>`,
+    0.9,
+  ),
+  hollowCandles: chartIcon(
+    `
     <path d="M5.5 4v3m0 5v3M12.5 2v12"/>
     <path d="M3.5 7h4v5h-4z"/>
-    <path d="M10.5 5h4v6h-4z" fill="currentColor" stroke="none"/>`, 0.9),
-  volumeCandles: chartIcon(`
+    <path d="M10.5 5h4v6h-4z" fill="currentColor" stroke="none"/>`,
+    0.9,
+  ),
+  volumeCandles: chartIcon(
+    `
     <path d="M4 4v3m0 5v3M12 2v12"/>
     <path d="M2.75 7h2.5v5h-2.5z"/>
-    <path d="M8.5 5h7v6h-7z" fill="currentColor" stroke="none"/>`, 0.9),
-  bar: chartIcon(`
+    <path d="M8.5 5h7v6h-7z" fill="currentColor" stroke="none"/>`,
+    0.9,
+  ),
+  bar: chartIcon(
+    `
     <path d="M5.5 3v12M3.5 6h2M5.5 12h2M12.5 2.5v11M10.5 10h2M12.5 5h2"/>
-  `, 0.9),
+  `,
+    0.9,
+  ),
   highLow: chartIcon(
     '<rect x="3.5" y="6.5" width="4" height="8"/><rect x="10.5" y="3.5" width="4" height="8"/>',
     0.9,
   ),
-  heikinAshi: chartIcon(`
+  heikinAshi: chartIcon(
+    `
     <path d="M5.5 5v2m0 6v3M12.5 2v2m0 6v3"/>
-    <path d="M3.5 7h4v6h-4zM10.5 4h4v6h-4zM4 12l3-3m4 0 3-3"/>`, 0.9),
+    <path d="M3.5 7h4v6h-4zM10.5 4h4v6h-4zM4 12l3-3m4 0 3-3"/>`,
+    0.9,
+  ),
   line: chartIcon('<path d="M2.5 13.5l4-5 3 3 6-8"/>'),
-  lineWithMarkers: chartIcon(`
+  lineWithMarkers: chartIcon(
+    `
     <path d="m2.5 13.5 3-3.75m2.1-.2 1 1m2-.25 5-6.8"/>
-    <circle cx="6.5" cy="8.5" r="1.5"/><circle cx="9.5" cy="11.5" r="1.5"/>`, 0.9),
+    <circle cx="6.5" cy="8.5" r="1.5"/><circle cx="9.5" cy="11.5" r="1.5"/>`,
+    0.9,
+  ),
   stepLine: chartIcon('<path d="M2.5 14h4V9h4v2h3V4h2.5"/>'),
   area: chartIcon(`
     <path d="M2.5 12l4-5 3 3 6-7v12.5h-13z" fill="currentColor" fill-opacity=".25" stroke="none"/>
     <path d="M2.5 12l4-5 3 3 6-7"/>`),
-  hlcArea: chartIcon(`
+  hlcArea: chartIcon(
+    `
     <path d="m2.5 8 4-4 3.5 2.5 5.5-4v7l-5.5 5-3.5-2.5-4 3z" fill="currentColor" fill-opacity=".18" stroke="none"/>
-    <path d="m2.5 8 4-4 3.5 2.5 5.5-4m-13 9.5 4-4 3.5 2.5 5.5-4.5m-13 9 4-3 3.5 2.5 5.5-5"/>`, 0.9),
+    <path d="m2.5 8 4-4 3.5 2.5 5.5-4m-13 9.5 4-4 3.5 2.5 5.5-4.5m-13 9 4-3 3.5 2.5 5.5-5"/>`,
+    0.9,
+  ),
   baseline: chartIcon(`
     <path d="M2 9h14" stroke-dasharray="1 2"/>
     <path d="m2.5 13.5 4-7.5 4 6 5-8"/>`),
@@ -316,13 +334,9 @@ export const ICONS = {
   cursor: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M5 2.5v11l3-2.75 2 4.5 2-.9-2-4.4h4z"/>
   </svg>`,
-  trendline: drawIcon(
-    seg(6, 22, 22, 6) + rings([6, 22], [22, 6]),
-  ),
+  trendline: drawIcon(seg(6, 22, 22, 6) + rings([6, 22], [22, 6])),
   infoLine: drawIcon(
-    seg(6, 22, 22, 6) +
-      rings([6, 22], [22, 6]) +
-      rectRing(16.5, 17, 9, 7.5, 1),
+    seg(6, 22, 22, 6) + rings([6, 22], [22, 6]) + rectRing(16.5, 17, 9, 7.5, 1),
   ),
   trendAngle: drawIcon(
     seg(6, 22, 22, 6) +
@@ -333,8 +347,7 @@ export const ICONS = {
   hline: drawIcon(hbar(2, 14, 10) + hbar(16, 14, 10) + ring(14, 14)),
   vline: drawIcon(vbar(14, 2, 10) + vbar(14, 16, 10) + ring(14, 14)),
   rectangle: drawIcon(
-    rectRing(5, 6, 18, 16, 1) +
-      rings([5, 6], [23, 6], [23, 22], [5, 22]),
+    rectRing(5, 6, 18, 16, 1) + rings([5, 6], [23, 6], [23, 22], [5, 22]),
   ),
   fib: drawIcon(
     hbar(3, 5, 22) +
@@ -354,9 +367,7 @@ export const ICONS = {
     <path d="M11.5 4L15 7.5 11.5 11M15 7.5H8a4 4 0 000 8h2"/>
   </svg>`,
   ray: drawIcon(
-    seg(6, 22, 14, 14) +
-      seg(14, 14, 25, 3, 2.6, 0) +
-      rings([6, 22], [14, 14]),
+    seg(6, 22, 14, 14) + seg(14, 14, 25, 3, 2.6, 0) + rings([6, 22], [14, 14]),
   ),
   extendedLine: drawIcon(
     seg(2, 26, 10, 18, 0, 2.6) +
@@ -481,7 +492,15 @@ export const ICONS = {
     }
     let d = ''
     for (let i = 0; i < pts.length - 1; i++)
-      d += seg(pts[i]![0], pts[i]![1], pts[i + 1]![0], pts[i + 1]![1], 0, 0, 1.15)
+      d += seg(
+        pts[i]![0],
+        pts[i]![1],
+        pts[i + 1]![0],
+        pts[i + 1]![1],
+        0,
+        0,
+        1.15,
+      )
     return drawIcon(d + rings([13.5, 16.5], [19.5, 10.5]))
   })(),
   fibSpeedArcs: drawIcon(
@@ -552,7 +571,15 @@ export const ICONS = {
     }
     let d = ''
     for (let i = 0; i < pts.length - 1; i++)
-      d += seg(pts[i]![0], pts[i]![1], pts[i + 1]![0], pts[i + 1]![1], 0, 0, 1.15)
+      d += seg(
+        pts[i]![0],
+        pts[i]![1],
+        pts[i + 1]![0],
+        pts[i + 1]![1],
+        0,
+        0,
+        1.15,
+      )
     return drawIcon(d + rings([9.5, 7.5], [19.5, 21]))
   })(),
   elliottImpulse: elliott('1', '5'),
@@ -625,14 +652,11 @@ export const ICONS = {
       [25, 3],
     ]
     return drawIcon(
-      chain(pts) +
-        seg(3, 22, 25, 24, 0, 0) +
-        rings(...pts, [3, 22], [25, 24]),
+      chain(pts) + seg(3, 22, 25, 24, 0, 0) + rings(...pts, [3, 22], [25, 24]),
     )
   })(),
   ellipse: drawIcon(
-    ellipseRing(14, 14, 11, 8, 1) +
-      rings([14, 6], [25, 14], [14, 22], [3, 14]),
+    ellipseRing(14, 14, 11, 8, 1) + rings([14, 6], [25, 14], [14, 22], [3, 14]),
   ),
   triangle: drawIcon(
     `<path fill-rule="evenodd" d="M6 6v16h16L6 6zm1 2.4L20.2 21H7z"/>` +
@@ -667,8 +691,12 @@ export const ICONS = {
     return drawIcon(chain(pts, true) + rings(...pts))
   })(),
   circle: drawIcon(
-    trace(t => polar(14, 14, 10, -Math.PI / 4 + 0.27 + t * (Math.PI * 2 - 0.54)), 0, 0, 56) +
-      rings([14, 14], polar(14, 14, 10, -Math.PI / 4)),
+    trace(
+      t => polar(14, 14, 10, -Math.PI / 4 + 0.27 + t * (Math.PI * 2 - 0.54)),
+      0,
+      0,
+      56,
+    ) + rings([14, 14], polar(14, 14, 10, -Math.PI / 4)),
   ),
   arc: drawIcon(
     trace(t => polar(14, 18, 10, Math.PI - 0.3 + t * (Math.PI / 2 + 0.3))) +
@@ -724,12 +752,8 @@ export const ICONS = {
     `<path fill-rule="evenodd" d="M7 5h16v14H7l-4-7 4-7zm.6 1.1L4.5 12l3.1 5.9H22V6.1z"/>` +
       ring(7, 22),
   ),
-  arrowUpMark: drawIcon(
-    `<path d="M14 3.2l8 8.2h-5v13.2h-6V11.4H6z"/>`,
-  ),
-  arrowDownMark: drawIcon(
-    `<path d="M14 24.8l8-8.2h-5V3.4h-6v13.2H6z"/>`,
-  ),
+  arrowUpMark: drawIcon(`<path d="M14 3.2l8 8.2h-5v13.2h-6V11.4H6z"/>`),
+  arrowDownMark: drawIcon(`<path d="M14 24.8l8-8.2h-5V3.4h-6v13.2H6z"/>`),
   flag: drawIcon(
     `<path d="M6 3.2h1.2v21.6H6zm1.2.6h14.2L16.4 10l5 6.2H7.2z"/>`,
   ),

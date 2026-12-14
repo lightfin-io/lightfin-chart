@@ -21,13 +21,12 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-
 import ts from 'typescript'
 
-import { builtinIndicators } from '../../core/src/chrome/index'
 import { TOOLS } from '../../core/src/annotations/tools'
 import type { AnnotationType } from '../../core/src/annotations/types'
 import { DEFAULT_THEME } from '../../core/src/chart/options'
+import { builtinIndicators } from '../../core/src/chrome/index'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const outDir = join(here, '..', 'src', 'generated')
@@ -76,7 +75,7 @@ async function genIndicators(): Promise<void> {
     AUTOGEN +
     table +
     `\n\nLoad any of them by its subpath id, e.g. ` +
-    '`import(\'@lightfin/core/indicators/sma\')`. Colors are omitted above — ' +
+    "`import('@lightfin/core/indicators/sma')`. Colors are omitted above — " +
     'each plot takes its color from `theme.indicatorPalette` unless you pass ' +
     'one in options.\n'
   await writeFile(join(outDir, 'indicators-catalog.mdx'), body)
@@ -120,10 +119,7 @@ function jsdocSummary(node: ts.Node): string {
     const comment = (part as ts.JSDoc).comment
     const text =
       typeof comment === 'string' ? comment : ts.getTextOfJSDocComment(comment)
-    if (text)
-      return text
-        .replace(/\s+/g, ' ')
-        .trim()
+    if (text) return text.replace(/\s+/g, ' ').trim()
   }
   return '—'
 }
