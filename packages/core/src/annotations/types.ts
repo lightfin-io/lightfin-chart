@@ -87,6 +87,22 @@ import type { UTCTimestamp } from '../data/types'
  *   - `rectangle` [2] / `ellipse` [2] — filled, between opposite corners.
  *   - `triangle` [3] — filled, between three corners.
  *   - `brush` [2 or more] — a freehand stroke.
+ *   - `rotatedRectangle` [3] — filled: one side from the first point to the
+ *     second, the opposite side as far from it as the third.
+ *   - `arrowMarker` [2] — a solid block arrow from its tail (first point) to
+ *     its tip (second).
+ *   - `circle` [2] — filled, around the first point, through the second.
+ *   - `arc` [3] — a circular arc from the first point to the second through
+ *     the third, its segment filled.
+ *   - `curve` [3] — a curve from the first point to the second, through the
+ *     third halfway along. `style.arrow` adds arrowheads.
+ *   - `doubleCurve` [3] — an S-curve from the first point to the second; its
+ *     first half passes through the third. `style.arrow` adds arrowheads.
+ *   - `sector` [3] — a filled pie slice around the first point, from the
+ *     second (which sets the radius) to the third's direction, the shorter
+ *     way round.
+ *
+ *   Circles, arcs, and sectors are round on screen, whatever the price scale.
  *
  * Labels:
  *   - `text` [1] — a free-standing label (multi-line).
@@ -148,6 +164,13 @@ export type AnnotationType =
   | 'ellipse'
   | 'triangle'
   | 'brush'
+  | 'rotatedRectangle'
+  | 'arrowMarker'
+  | 'circle'
+  | 'arc'
+  | 'curve'
+  | 'doubleCurve'
+  | 'sector'
   | 'text'
   | 'callout'
   | 'priceLabel'
@@ -208,7 +231,7 @@ export interface AnnotationStyle {
   textColor?: string
   /** Trend line, trend angle, channels, and Fib channel: run past these ends to the pane's edge. Default none. */
   extend?: LineEnds
-  /** Trend line and trend angle: arrowheads on these ends. Default none. */
+  /** Trend line, trend angle, curve, and double curve: arrowheads on these ends. Default none. */
   arrow?: LineEnds
   /** Trend line: show the price change, bar count, and elapsed time. Default false. */
   showStats?: boolean

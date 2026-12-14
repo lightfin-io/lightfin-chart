@@ -414,7 +414,7 @@ describe('Annotations', () => {
       t.drawings.replace('ai', [
         { type: 'hline', points: [{ time: 60, price: 1 }] },
         { type: 'hline', points: [{ time: 60, price: NaN }] },
-        { type: 'circle' as 'marker', points: [] },
+        { type: 'hexagon' as 'marker', points: [] },
       ]),
     ).toThrow(
       /\[1\] points\[0\]\.price must be a finite number; \[2\] type must be one of/,
@@ -1611,6 +1611,134 @@ describe('tool hit-testing', () => {
     ])
     expect(TOOLS.ellipse.hit(r, { x: 50, y: 25 })).toBe(true)
     expect(TOOLS.ellipse.hit(r, { x: 2, y: 2 })).toBe(false)
+  })
+
+  it('builds a rotated rectangle from a side and the far side’s distance', () => {
+    // Side 1–2 runs diagonally; point 3 sits off the far side's line, past its end.
+    const r = resolved('rotatedRectangle', [
+      { x: 0, y: 100 },
+      { x: 100, y: 0 },
+      { x: 150, y: 150 },
+    ])
+    // The far side is 100√2 away: offset (100, 100) from side 1–2.
+    expect(handlePositions(r)[2]).toEqual({ x: 150, y: 150 })
+    expect(TOOLS.rotatedRectangle.hit(r, { x: 100, y: 100 })).toBe(true)
+    expect(TOOLS.rotatedRectangle.hit(r, { x: 190, y: 100 })).toBe(true)
+    expect(TOOLS.rotatedRectangle.hit(r, { x: 20, y: 20 })).toBe(false)
+    expect(TOOLS.rotatedRectangle.hit(r, { x: 200, y: 200 })).toBe(false)
+  })
+
+  it('grabs an arrow marker by its body and head, not beside the tail', () => {
+    const r = resolved('arrowMarker', [
+      { x: 0, y: 100 },
+      { x: 200, y: 100 },
+    ])
+    expect(TOOLS.arrowMarker.hit(r, { x: 50, y: 103 })).toBe(true)
+    // The head is wider than the shaft.
+    expect(TOOLS.arrowMarker.hit(r, { x: 190, y: 106 })).toBe(true)
+    expect(TOOLS.arrowMarker.hit(r, { x: 50, y: 112 })).toBe(false)
+    expect(TOOLS.arrowMarker.hit(r, { x: 210, y: 100 })).toBe(false)
+  })
+
+  it('grabs a circle inside its radius', () => {
+    const r = resolved('circle', [
+      { x: 100, y: 100 },
+      { x: 130, y: 140 },
+    ])
+    expect(TOOLS.circle.hit(r, { x: 100, y: 52 })).toBe(true)
+    expect(TOOLS.circle.hit(r, { x: 140, y: 140 })).toBe(false)
+  })
+
+  it('bends an arc through its third point and fills only that side of the chord', () => {
+    const up = resolved('arc', [
+      { x: 0, y: 100 },
+      { x: 200, y: 100 },
+      { x: 100, y: 0 },
+    ])
+    expect(TOOLS.arc.hit(up, { x: 100, y: 50 })).toBe(true)
+    expect(TOOLS.arc.hit(up, { x: 100, y: 3 })).toBe(true)
+    expect(TOOLS.arc.hit(up, { x: 100, y: 150 })).toBe(false)
+
+    // A major arc: the third point is past the circle's center.
+    const major = resolved('arc', [
+      { x: 0, y: 100 },
+      { x: 100, y: 100 },
+      { x: 50, y: 200 },
+    ])
+    expect(TOOLS.arc.hit(major, { x: 50, y: 150 })).toBe(true)
+    expect(TOOLS.arc.hit(major, { x: 50, y: 80 })).toBe(false)
+
+    const flat = resolved('arc', [
+      { x: 0, y: 100 },
+      { x: 200, y: 100 },
+      { x: 100, y: 100 },
+    ])
+    expect(TOOLS.arc.hit(flat, { x: 150, y: 102 })).toBe(true)
+  })
+
+  it('passes a curve through its third point halfway along', () => {
+    const r = resolved('curve', [
+      { x: 0, y: 100 },
+      { x: 200, y: 100 },
+      { x: 100, y: 20 },
+    ])
+    expect(TOOLS.curve.hit(r, { x: 100, y: 20 })).toBe(true)
+    expect(TOOLS.curve.hit(r, { x: 0, y: 100 })).toBe(true)
+    // The straight chord isn't part of it.
+    expect(TOOLS.curve.hit(r, { x: 100, y: 100 })).toBe(false)
+  })
+
+  it('mirrors a double curve’s first half into its second', () => {
+    const r = resolved('doubleCurve', [
+      { x: 0, y: 100 },
+      { x: 200, y: 100 },
+      { x: 50, y: 60 },
+    ])
+    expect(TOOLS.doubleCurve.hit(r, { x: 50, y: 60 })).toBe(true)
+    expect(TOOLS.doubleCurve.hit(r, { x: 150, y: 140 })).toBe(true)
+    expect(TOOLS.doubleCurve.hit(r, { x: 100, y: 100 })).toBe(true)
+    expect(TOOLS.doubleCurve.hit(r, { x: 150, y: 60 })).toBe(false)
+  })
+
+  it('sweeps a sector the shorter way from its second point to its third', () => {
+    const r = resolved('sector', [
+      { x: 100, y: 100 },
+      { x: 200, y: 100 },
+      { x: 100, y: 0 },
+    ])
+    // The arc's end sits on the radius set by point 2, in point 3's direction.
+    expect(handlePositions(r)[2]!.x).toBeCloseTo(100)
+    expect(handlePositions(r)[2]!.y).toBeCloseTo(0)
+    expect(TOOLS.sector.hit(r, { x: 150, y: 50 })).toBe(true)
+    expect(TOOLS.sector.hit(r, { x: 150, y: 150 })).toBe(false)
+    expect(TOOLS.sector.hit(r, { x: 50, y: 50 })).toBe(false)
+    expect(TOOLS.sector.hit(r, { x: 190, y: 10 })).toBe(false)
+  })
+
+  it('draws a curve straight while its second point is being placed', () => {
+    const r = resolved('curve', [
+      { x: 0, y: 100 },
+      { x: 200, y: 100 },
+      { x: 200, y: 100 },
+    ])
+    const quadraticCurveTo = vi.fn()
+    const ctx = new Proxy(
+      { quadraticCurveTo },
+      {
+        get: (target, key) =>
+          key in target ? target[key as keyof typeof target] : () => {},
+        set: () => true,
+      },
+    ) as unknown as CanvasRenderingContext2D
+    TOOLS.curve.draw(ctx, r, {
+      pane: { left: 0, top: 0, width: 500, height: 300 },
+      dpr: 1,
+      theme: DEFAULT_THEME,
+      barWidth: 10,
+      previewPoints: 2,
+      formatPrice: String,
+    })
+    expect(quadraticCurveTo).toHaveBeenCalledWith(100, 100, 200, 100)
   })
 
   it("puts a position's stop handle on its right edge at the stop", () => {

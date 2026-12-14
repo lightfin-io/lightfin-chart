@@ -1,3 +1,4 @@
+import { CURVE_TOOLS } from './curves'
 import { CYCLE_TOOLS } from './cycles'
 import type { DrawEnv, Resolved, ToolSpec } from './draw'
 import { clearLabelBox, fillLabel, labelBox } from './draw'
@@ -25,6 +26,7 @@ export const TOOLS: Record<AnnotationType, ToolSpec> = {
   ...CYCLE_TOOLS,
   ...PATTERN_TOOLS,
   ...SHAPE_TOOLS,
+  ...CURVE_TOOLS,
   ...LABEL_TOOLS,
   ...MEASURE_TOOLS,
 }

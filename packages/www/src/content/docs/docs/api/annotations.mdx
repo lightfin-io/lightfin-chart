@@ -132,6 +132,21 @@ freehand stroke sampled along a drag. Markers take a `shape` —
 - `threeDrives` takes the start, drive 1, retracement A, drive 2, retracement
   B, and drive 3. Each later drive is shown as a ratio of the retracement
   before it.
+- `rotatedRectangle` takes one side as its first two anchors. The third sets
+  how far away the opposite side is, so only its distance from the first side
+  counts, and its handle sits in the middle of that side.
+- `arrowMarker` is a solid block arrow from its tail (first anchor) to its tip
+  (second). A caption sits behind the tail.
+- `circle` centers on its first anchor and runs through the second. `sector`
+  is a pie slice around its first anchor. The second sets the radius and where
+  the slice starts. The slice ends in the third anchor's direction, the
+  shorter way round. `arc` runs from its first anchor to its second through
+  the third and fills the area between the arc and its chord. All three are
+  round on screen, like the Fibonacci circles.
+- `curve` runs from its first anchor to its second and passes through the
+  third halfway along, so that handle stays on the line. `doubleCurve` is an
+  S from its first anchor to its second: the first half passes through the
+  third anchor and the second half mirrors it. Both take `style.arrow`.
 
 ## `Annotations`
 

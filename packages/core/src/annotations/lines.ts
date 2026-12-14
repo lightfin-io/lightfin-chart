@@ -21,15 +21,12 @@ import {
   crisp,
   distToSegment,
   extendLine,
+  hasEnd,
   inPolygon,
   mid,
   sub,
 } from './geometry'
 import { priceChange, timeChange } from './measure'
-import type { LineEnds } from './types'
-
-const has = (ends: LineEnds, end: 'start' | 'end') =>
-  ends === end || ends === 'both'
 
 /** Stroke `a`–`b`, extended and with arrowheads per the style. */
 function drawLine(
@@ -42,8 +39,9 @@ function drawLine(
   // Stop the shaft short of an arrowhead so a thick line can't poke out of its tip.
   const len = Math.hypot(b.x - a.x, b.y - a.y)
   const cut = len > 0 ? (arrowLength(style.lineWidth) * 0.8) / len : 0
-  const headStart = has(style.arrow, 'start') && !has(style.extend, 'start')
-  const headEnd = has(style.arrow, 'end') && !has(style.extend, 'end')
+  const headStart =
+    hasEnd(style.arrow, 'start') && !hasEnd(style.extend, 'start')
+  const headEnd = hasEnd(style.arrow, 'end') && !hasEnd(style.extend, 'end')
   if (headStart) s = { x: a.x + (b.x - a.x) * cut, y: a.y + (b.y - a.y) * cut }
   if (headEnd) e = { x: b.x - (b.x - a.x) * cut, y: b.y - (b.y - a.y) * cut }
   stroke(ctx, style)

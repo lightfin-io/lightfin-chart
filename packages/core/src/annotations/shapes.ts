@@ -1,13 +1,55 @@
 import type { ToolSpec } from './draw'
-import { HIT_SLOP, fillPolygon, stroke } from './draw'
+import { HIT_SLOP, aboveTop, fillPath, fillPolygon, stroke } from './draw'
+import type { Px } from './geometry'
 import {
+  add,
   crisp,
   distToPolyline,
   distToSegment,
   inBox,
   inEllipse,
   inPolygon,
+  mid,
 } from './geometry'
+
+// An arrow marker's head: at most this long (CSS px), or this share of the arrow.
+const ARROW_HEAD = 22
+const ARROW_HEAD_SHARE = 0.45
+
+/**
+ * A rotated rectangle's corners: side 1–2, then the parallel side as far
+ * from it as point 3.
+ */
+function rotatedCorners([a, b, c]: readonly Px[]): Px[] {
+  const dx = b!.x - a!.x
+  const dy = b!.y - a!.y
+  const len2 = dx * dx + dy * dy
+  const k = len2 ? ((c!.x - a!.x) * -dy + (c!.y - a!.y) * dx) / len2 : 0
+  const o = { x: -dy * k, y: dx * k }
+  return [a!, b!, add(b!, o), add(a!, o)]
+}
+
+/** A block arrow from tail `a` to tip `b`, as a polygon. */
+function arrowOutline(a: Px, b: Px): Px[] {
+  const len = Math.hypot(b.x - a.x, b.y - a.y)
+  if (!len) return []
+  const ux = (b.x - a.x) / len
+  const uy = (b.y - a.y) / len
+  const head = Math.min(len * ARROW_HEAD_SHARE, ARROW_HEAD)
+  const half = head * 0.7
+  const shaft = half * 0.4
+  const neck = { x: b.x - ux * head, y: b.y - uy * head }
+  const side = (p: Px, k: number) => ({ x: p.x - uy * k, y: p.y + ux * k })
+  return [
+    side(a, shaft),
+    side(neck, shaft),
+    side(neck, half),
+    b,
+    side(neck, -half),
+    side(neck, -shaft),
+    side(a, -shaft),
+  ]
+}
 
 /** Top-left inside a box between two corners. */
 const boxCaption: ToolSpec['caption'] = ({ px: [a, b] }) => ({
@@ -63,13 +105,7 @@ export const SHAPE_TOOLS = {
         0,
         Math.PI * 2,
       )
-      if (style.fill) {
-        ctx.save()
-        ctx.globalAlpha = style.fillAlpha
-        ctx.fillStyle = style.fill
-        ctx.fill()
-        ctx.restore()
-      }
+      fillPath(ctx, style)
       stroke(ctx, style)
       ctx.stroke()
     },
@@ -132,9 +168,74 @@ export const SHAPE_TOOLS = {
     },
     hit: ({ px, style }, p) =>
       distToPolyline(p, px) <= HIT_SLOP + style.lineWidth / 2,
-    caption: ({ px }) => {
-      const top = px.reduce((t, p) => (p.y < t.y ? p : t))
-      return { x: top.x, y: top.y - 6, align: 'center', baseline: 'bottom' }
+    caption: ({ px }) => aboveTop(px),
+  },
+
+  rotatedRectangle: {
+    points: 3,
+    handles: [
+      [0, 0],
+      [1, 1],
+      [2, 2],
+    ],
+    // On the far side's middle; only point 3's distance from side 1–2 counts.
+    handleAt(r, i) {
+      if (i < 2) return r.px[i]!
+      const [, , c, d] = rotatedCorners(r.px)
+      return mid(c!, d!)
+    },
+    draw(ctx, { px, style }) {
+      const corners = rotatedCorners(px)
+      fillPolygon(ctx, style, corners)
+      stroke(ctx, style)
+      ctx.beginPath()
+      corners.forEach((p, i) =>
+        i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y),
+      )
+      ctx.closePath()
+      ctx.stroke()
+    },
+    hit({ px }, p) {
+      const c = rotatedCorners(px)
+      return (
+        inPolygon(p, c) ||
+        c.some((a, i) => distToSegment(p, a, c[(i + 1) % 4]!) <= HIT_SLOP)
+      )
+    },
+    caption: ({ px }) => aboveTop(rotatedCorners(px)),
+  },
+
+  arrowMarker: {
+    points: 2,
+    handles: [
+      [0, 0],
+      [1, 1],
+    ],
+    draw(ctx, { px: [a, b], style }) {
+      const outline = arrowOutline(a!, b!)
+      if (!outline.length) return
+      ctx.fillStyle = style.color
+      ctx.beginPath()
+      outline.forEach((p, i) =>
+        i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y),
+      )
+      ctx.closePath()
+      ctx.fill()
+    },
+    hit: ({ px: [a, b] }, p) =>
+      inPolygon(p, arrowOutline(a!, b!)) ||
+      distToSegment(p, a!, b!) <= HIT_SLOP,
+    // Behind the tail, on the far side from the tip.
+    caption({ px: [a, b] }) {
+      const len = Math.hypot(b!.x - a!.x, b!.y - a!.y) || 1
+      const ux = (b!.x - a!.x) / len
+      const uy = (b!.y - a!.y) / len
+      return {
+        x: a!.x - ux * 6,
+        y: a!.y - uy * 6,
+        align: ux > 0.4 ? 'right' : ux < -0.4 ? 'left' : 'center',
+        baseline: uy > 0.4 ? 'bottom' : uy < -0.4 ? 'top' : 'middle',
+      }
     },
   },
 } satisfies Record<string, ToolSpec>

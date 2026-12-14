@@ -89,6 +89,13 @@ export const annotationSchema = {
         'ellipse',
         'triangle',
         'brush',
+        'rotatedRectangle',
+        'arrowMarker',
+        'circle',
+        'arc',
+        'curve',
+        'doubleCurve',
+        'sector',
         'text',
         'callout',
         'priceLabel',
@@ -134,6 +141,9 @@ export const annotationSchema = {
         'trianglePattern [4]: alternating swings A–D between converging trend lines. ' +
         'threeDrives [6]: start, drive 1, retracement A, drive 2, retracement B, drive 3. ' +
         'rectangle, ellipse [2]: shaded zones between opposite corners. triangle [3]. brush [2+]: a freehand stroke. ' +
+        'rotatedRectangle [3]: side 1–2, the opposite side as far away as point 3. arrowMarker [2]: a block arrow from tail (1) to tip (2). ' +
+        'circle [2]: around 1 through 2. arc [3]: from 1 to 2 through 3. curve [3]: from 1 to 2, through 3 halfway. ' +
+        'doubleCurve [3]: an S from 1 to 2, its first half through 3. sector [3]: a pie slice around 1, from 2 toward 3. ' +
         'text [1]: a label. callout [2]: a labelled box (2) pointing at a bar (1). priceLabel [1]: a bubble with the price. ' +
         'marker [1]: an arrow, dot, or flag at a bar (signals). ' +
         'longPosition, shortPosition [3]: entry (1, the box’s left edge), target (2, its right edge), stop (3’s price). ' +
@@ -219,7 +229,8 @@ export const annotationSchema = {
         arrow: {
           type: 'string',
           enum: ['none', 'start', 'end', 'both'],
-          description: 'trendline/trendAngle: arrowheads on those ends.',
+          description:
+            'trendline/trendAngle/curve/doubleCurve: arrowheads on those ends.',
         },
         showStats: {
           type: 'boolean',

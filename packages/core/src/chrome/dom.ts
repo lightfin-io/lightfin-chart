@@ -155,6 +155,41 @@ function arrowHead(
   ])
 }
 
+/** A sampled curve as one 1px stroke, cut back from its ends to meet the rings. */
+function trace(
+  f: (t: number) => [number, number],
+  trimStart = 2.6,
+  trimEnd = 2.6,
+  steps = 40,
+): string {
+  const pts = Array.from({ length: steps + 1 }, (_, i) => f(i / steps))
+  const [sx, sy] = pts[0]!
+  const [ex, ey] = pts[steps]!
+  const kept = pts.filter(
+    ([x, y]) =>
+      Math.hypot(x - sx, y - sy) >= trimStart &&
+      Math.hypot(x - ex, y - ey) >= trimEnd,
+  )
+  const d = kept.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')
+  return `<path fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" d="M${d}"/>`
+}
+
+/** The point at angle `a` (radians, clockwise from 3 o'clock) on a circle. */
+const polar = (cx: number, cy: number, r: number, a: number): [number, number] => [
+  cx + r * Math.cos(a),
+  cy + r * Math.sin(a),
+]
+
+const quadAt =
+  (a: [number, number], c: [number, number], b: [number, number]) =>
+  (t: number): [number, number] => {
+    const u = 1 - t
+    return [
+      u * u * a[0] + 2 * u * t * c[0] + t * t * b[0],
+      u * u * a[1] + 2 * u * t * c[1] + t * t * b[1],
+    ]
+  }
+
 /** Original 6-unit-tall letterforms for pattern labels. */
 const LETTERS: Record<string, string> = {
   W: 'M.3 .4 1.6 5.7 3.15 .4 4.7 5.7 6.2 .4',
@@ -603,6 +638,59 @@ export const ICONS = {
     `<path fill-rule="evenodd" d="M6 6v16h16L6 6zm1 2.4L20.2 21H7z"/>` +
       rings([6, 6], [6, 22], [22, 22]),
   ),
+  rotatedRectangle: drawIcon(
+    seg(4, 14, 13, 5) +
+      seg(13, 5, 23, 15, 2.6, -0.5) +
+      seg(23, 15, 18.5, 19.5, -0.5) +
+      seg(18.5, 19.5, 14, 24, 2.6, -0.5) +
+      seg(14, 24, 4, 14, -0.5) +
+      rings([4, 14], [13, 5], [18.5, 19.5]),
+  ),
+  circle: drawIcon(
+    trace(t => polar(14, 14, 10, -Math.PI / 4 + 0.27 + t * (Math.PI * 2 - 0.54)), 0, 0, 56) +
+      rings([14, 14], polar(14, 14, 10, -Math.PI / 4)),
+  ),
+  arc: drawIcon(
+    trace(t => polar(14, 18, 10, Math.PI - 0.3 + t * (Math.PI / 2 + 0.3))) +
+      trace(t => polar(14, 18, 10, Math.PI * 1.5 + t * (Math.PI / 2 + 0.3))) +
+      rings(polar(14, 18, 10, Math.PI - 0.3), [14, 8], polar(14, 18, 10, 0.3)),
+  ),
+  curve: drawIcon(
+    trace(quadAt([4, 22], [11, 0], [24, 14])) + rings([4, 22], [24, 14]),
+  ),
+  doubleCurve: drawIcon(
+    trace(t =>
+      t < 0.5
+        ? quadAt([4, 21], [6, 5], [14, 14])(t * 2)
+        : quadAt([14, 14], [22, 23], [24, 7])(t * 2 - 1),
+    ) + rings([4, 21], [24, 7]),
+  ),
+  sector: drawIcon(
+    seg(6, 22, ...polar(6, 22, 17, -0.2)) +
+      seg(6, 22, ...polar(6, 22, 17, -1.35)) +
+      trace(t => polar(6, 22, 17, -0.2 - t * 1.15)) +
+      rings([6, 22], polar(6, 22, 17, -0.2), polar(6, 22, 17, -1.35)),
+  ),
+  arrowMarker: (() => {
+    // Tail (5, 23) to tip (23, 5): a block arrow along the diagonal.
+    const k = Math.SQRT1_2
+    const side = (x: number, y: number, w: number): [number, number] => [
+      x + k * w,
+      y + k * w,
+    ]
+    const neck: [number, number] = [23 - k * 10.5, 5 + k * 10.5]
+    return drawIcon(
+      poly([
+        side(5, 23, 2.8),
+        side(...neck, 2.8),
+        side(...neck, 7),
+        [23, 5],
+        side(...neck, -7),
+        side(...neck, -2.8),
+        side(5, 23, -2.8),
+      ]),
+    )
+  })(),
   brush: drawIcon(
     `<path d="M16.8 3.2l4 4-7.2 7.2-4-4zM12.8 15.2c-1.8 2.6-4.4 4.2-8.4 4.2H3v-1.4c0-4 1.6-6.6 4.2-8.4z"/>`,
   ),

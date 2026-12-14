@@ -216,6 +216,25 @@ export function fillPolygon(
   ctx.restore()
 }
 
+/** A caption above the highest of `pts`. */
+export function aboveTop(pts: readonly Px[]): LabelAnchor {
+  const top = pts.reduce((t, p) => (p.y < t.y ? p : t))
+  return { x: top.x, y: top.y - 6, align: 'center', baseline: 'bottom' }
+}
+
+/** Fill the current path with the drawing's fill, if it has one. */
+export function fillPath(
+  ctx: CanvasRenderingContext2D,
+  style: ResolvedStyle,
+): void {
+  if (!style.fill) return
+  ctx.save()
+  ctx.globalAlpha = style.fillAlpha
+  ctx.fillStyle = style.fill
+  ctx.fill()
+  ctx.restore()
+}
+
 /** Length of an arrowhead for a line `w` px wide. */
 export const arrowLength = (w: number): number => 6 + w * 2.5
 
@@ -246,6 +265,10 @@ const THIN = new Set<AnnotationType>([
   'rectangle',
   'ellipse',
   'triangle',
+  'rotatedRectangle',
+  'circle',
+  'arc',
+  'sector',
   'fib',
   'fibExtension',
   'fibChannel',
@@ -281,6 +304,10 @@ const FILLED = new Set<AnnotationType>([
   'rectangle',
   'ellipse',
   'triangle',
+  'rotatedRectangle',
+  'circle',
+  'arc',
+  'sector',
   'channel',
   'flatTopBottom',
   'disjointChannel',

@@ -97,6 +97,10 @@ export const FAR = 1e5
 
 export const scale = (a: Px, k: number): Px => ({ x: a.x * k, y: a.y * k })
 
+/** Whether `ends` includes `end`. */
+export const hasEnd = (ends: LineEnds, end: 'start' | 'end'): boolean =>
+  ends === end || ends === 'both'
+
 /** The segment `a`–`b`, run out past the chosen ends. */
 export function extendLine(a: Px, b: Px, ends: LineEnds): [Px, Px] {
   const len = Math.hypot(b.x - a.x, b.y - a.y)

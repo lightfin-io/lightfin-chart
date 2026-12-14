@@ -28,8 +28,8 @@ interface Controls {
   fill?: string
   /** Font controls: always, or once the drawing has a caption. */
   font?: 'always' | 'caption'
-  /** Line-end controls: extension and arrowheads, or extension only. */
-  ends?: 'line' | 'extend'
+  /** Line-end controls: extension and arrowheads, or only one of them. */
+  ends?: 'line' | 'extend' | 'arrow'
   /** An edit-text button. */
   text?: true
   /** A pitchfork variant picker. */
@@ -98,6 +98,13 @@ const CONTROLS: Record<AnnotationType, Controls> = {
   ellipse: SHAPE,
   triangle: SHAPE,
   brush: { color: 'Color', widths: [1, 2, 4, 8, 12, 16], lineStyle: true },
+  rotatedRectangle: SHAPE,
+  arrowMarker: { color: 'Color', font: 'caption', text: true },
+  circle: SHAPE,
+  arc: SHAPE,
+  curve: { ...LINE, ends: 'arrow' },
+  doubleCurve: { ...LINE, ends: 'arrow' },
+  sector: SHAPE,
   text: {
     color: 'Text color',
     colorIsText: true,
@@ -347,16 +354,19 @@ export function createDrawingToolbar(
     )
   }
 
-  function endsButton(kind: 'line' | 'extend'): HTMLButtonElement {
+  function endsButton(kind: 'line' | 'extend' | 'arrow'): HTMLButtonElement {
     const b = button({ icon: 'lineEnds', title: 'Line ends' }, () => {})
     return withPopover(
       b,
       () => {
-        const rows: [string, 'extend' | 'arrow', 'start' | 'end'][] = [
-          ['Extend past start', 'extend', 'start'],
-          ['Extend past end', 'extend', 'end'],
-        ]
-        if (kind === 'line') {
+        const rows: [string, 'extend' | 'arrow', 'start' | 'end'][] = []
+        if (kind !== 'arrow') {
+          rows.push(
+            ['Extend past start', 'extend', 'start'],
+            ['Extend past end', 'extend', 'end'],
+          )
+        }
+        if (kind !== 'extend') {
           rows.push(
             ['Arrow at start', 'arrow', 'start'],
             ['Arrow at end', 'arrow', 'end'],

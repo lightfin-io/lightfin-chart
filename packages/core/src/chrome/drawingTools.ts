@@ -173,6 +173,7 @@ const TOOL_GROUPS = [
       {
         label: 'Arrows',
         items: [
+          item('arrowMarker', 'arrowMarker', 'Arrow marker'),
           item('trendline', 'arrow', 'Arrow', { style: { arrow: 'end' } }),
           item('marker', 'arrowUpMark', 'Arrow mark up', { shape: 'arrowUp' }),
           item('marker', 'arrowDownMark', 'Arrow mark down', {
@@ -184,8 +185,14 @@ const TOOL_GROUPS = [
         label: 'Shapes',
         items: [
           item('rectangle', 'rectangle', 'Rectangle'),
+          item('rotatedRectangle', 'rotatedRectangle', 'Rotated rectangle'),
+          item('circle', 'circle', 'Circle'),
           item('ellipse', 'ellipse', 'Ellipse'),
           item('triangle', 'triangle', 'Triangle'),
+          item('arc', 'arc', 'Arc'),
+          item('curve', 'curve', 'Curve'),
+          item('doubleCurve', 'doubleCurve', 'Double curve'),
+          item('sector', 'sector', 'Sector'),
         ],
       },
     ],
