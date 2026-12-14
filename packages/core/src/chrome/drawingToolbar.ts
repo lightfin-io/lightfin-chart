@@ -98,6 +98,7 @@ const CONTROLS: Record<AnnotationType, Controls> = {
   ellipse: SHAPE,
   triangle: SHAPE,
   brush: { color: 'Color', widths: [1, 2, 4, 8, 12, 16], lineStyle: true },
+  polyline: { ...SHAPE, ends: 'arrow' },
   rotatedRectangle: SHAPE,
   arrowMarker: { color: 'Color', font: 'caption', text: true },
   circle: SHAPE,

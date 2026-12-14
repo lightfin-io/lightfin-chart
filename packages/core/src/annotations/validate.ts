@@ -79,11 +79,16 @@ export function validateAnnotation(input: unknown): string[] {
   if (!Array.isArray(points)) {
     errors.push('points must be an array of { time, price }')
   } else {
-    if (spec?.freehand && points.length < spec.points) {
+    const open = spec?.freehand || spec?.vertices
+    if (spec && open && points.length < spec.points) {
       errors.push(
         `a ${type} annotation takes at least ${spec.points} points, got ${points.length}`,
       )
-    } else if (spec && !spec.freehand && points.length !== spec.points) {
+    } else if (spec?.vertices && points.length > spec.vertices) {
+      errors.push(
+        `a ${type} annotation takes at most ${spec.vertices} points, got ${points.length}`,
+      )
+    } else if (spec && !open && points.length !== spec.points) {
       errors.push(
         `a ${type} annotation takes ${spec.points} point(s), got ${points.length}`,
       )

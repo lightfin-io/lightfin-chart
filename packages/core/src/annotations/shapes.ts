@@ -1,16 +1,28 @@
 import type { ToolSpec } from './draw'
-import { HIT_SLOP, aboveTop, fillPath, fillPolygon, stroke } from './draw'
+import {
+  HIT_SLOP,
+  aboveTop,
+  arrowHead,
+  fillPath,
+  fillPolygon,
+  stroke,
+} from './draw'
 import type { Px } from './geometry'
 import {
   add,
   crisp,
   distToPolyline,
   distToSegment,
+  hasEnd,
   inBox,
   inEllipse,
   inPolygon,
   mid,
 } from './geometry'
+import type { AnnotationPoint } from './types'
+
+// Most vertices a polyline takes, so its preview and hit-testing stay cheap.
+const MAX_VERTICES = 100
 
 // An arrow marker's head: at most this long (CSS px), or this share of the arrow.
 const ARROW_HEAD = 22
@@ -49,6 +61,13 @@ function arrowOutline(a: Px, b: Px): Px[] {
     side(neck, -shaft),
     side(a, -shaft),
   ]
+}
+
+/** Whether an outline ends where it starts: closed, its last point a copy of its first. */
+export function isClosed(points: readonly AnnotationPoint[]): boolean {
+  const a = points[0]
+  const b = points[points.length - 1]
+  return points.length > 3 && a!.time === b!.time && a!.price === b!.price
 }
 
 /** Top-left inside a box between two corners. */
@@ -167,6 +186,35 @@ export const SHAPE_TOOLS = {
       ctx.restore()
     },
     hit: ({ px, style }, p) =>
+      distToPolyline(p, px) <= HIT_SLOP + style.lineWidth / 2,
+    caption: ({ px }) => aboveTop(px),
+  },
+
+  polyline: {
+    points: 2,
+    vertices: MAX_VERTICES,
+    handles: [],
+    draw(ctx, { ann, px, style }) {
+      const closed = isClosed(ann.points)
+      const pts = closed ? px.slice(0, -1) : px
+      if (closed) fillPolygon(ctx, style, pts)
+      ctx.save()
+      stroke(ctx, style)
+      ctx.lineJoin = 'round'
+      ctx.beginPath()
+      pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+      if (closed) ctx.closePath()
+      ctx.stroke()
+      ctx.restore()
+      if (closed) return
+      const n = px.length
+      if (hasEnd(style.arrow, 'start')) arrowHead(ctx, px[1]!, px[0]!, style)
+      if (hasEnd(style.arrow, 'end')) {
+        arrowHead(ctx, px[n - 2]!, px[n - 1]!, style)
+      }
+    },
+    hit: ({ ann, px, style }, p) =>
+      (isClosed(ann.points) && inPolygon(p, px)) ||
       distToPolyline(p, px) <= HIT_SLOP + style.lineWidth / 2,
     caption: ({ px }) => aboveTop(px),
   },

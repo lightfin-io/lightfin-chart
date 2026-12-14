@@ -29,7 +29,8 @@ bindings and keyboard editing commands.
 
 ## The tools
 
-Each tool takes a fixed number of anchor points, placed in order:
+Each tool takes a fixed number of anchor points, placed in order, except the
+brush and polyline:
 
 <ToolCatalog />
 
@@ -132,6 +133,12 @@ freehand stroke sampled along a drag. Markers take a `shape` —
 - `threeDrives` takes the start, drive 1, retracement A, drive 2, retracement
   B, and drive 3. Each later drive is shown as a ratio of the retracement
   before it.
+- `polyline` takes 2 to 100 anchors, a click each. Click the last one again
+  (a double-click does this) or press Enter to finish. Click the first one to
+  close the outline, which then fills. A closed polyline ends on a copy of its
+  first anchor, so pass that point again at the end to close one through
+  `add()`. Escape cancels. **Path** is a Polyline preset with an arrowhead:
+  `setTool('polyline', { style: { arrow: 'end' } })`.
 - `rotatedRectangle` takes one side as its first two anchors. The third sets
   how far away the opposite side is, so only its distance from the first side
   counts, and its handle sits in the middle of that side.

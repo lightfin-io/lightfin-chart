@@ -84,9 +84,14 @@ async function genIndicators(): Promise<void> {
 }
 
 async function genTools(): Promise<void> {
-  const rows = (Object.entries(TOOLS) as [AnnotationType, { points: number; freehand?: true }][]).map(
+  const rows = (
+    Object.entries(TOOLS) as [
+      AnnotationType,
+      { points: number; freehand?: true; vertices?: number },
+    ][]
+  ).map(
     ([type, spec]) =>
-      `| \`${type}\` | ${spec.points}${spec.freehand ? ' or more' : ''} |`,
+      `| \`${type}\` | ${spec.points}${spec.vertices ? ` to ${spec.vertices}` : spec.freehand ? ' or more' : ''} |`,
   )
   const table = [
     '| Tool (`type`) | Points |',

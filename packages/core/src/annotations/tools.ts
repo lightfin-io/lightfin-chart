@@ -11,12 +11,13 @@ import { LABEL_TOOLS } from './labels'
 import { LINE_TOOLS } from './lines'
 import { MEASURE_TOOLS } from './measure'
 import { PATTERN_TOOLS } from './patterns'
-import { SHAPE_TOOLS } from './shapes'
-import type { AnnotationType } from './types'
+import { SHAPE_TOOLS, isClosed } from './shapes'
+import type { Annotation, AnnotationType } from './types'
 
 export type { DrawEnv, Resolved, ResolvedStyle, ToolSpec } from './draw'
 export { HIT_SLOP, effectiveStyle, labelBox, resolveStyle } from './draw'
 export { FIB_EXTENSION_LEVELS, FIB_LEVELS } from './fib'
+export { isClosed } from './shapes'
 
 export const TOOLS: Record<AnnotationType, ToolSpec> = {
   ...LINE_TOOLS,
@@ -53,10 +54,20 @@ export function hitAnnotation(r: Resolved, p: Px): boolean {
   return !!box && inBox(p, box.a, box.b, 2)
 }
 
+/** A drawing's drag handles: its tool's, or one per vertex. */
+export function handlesOf(
+  ann: Annotation,
+): readonly (readonly [number, number])[] {
+  const spec = TOOLS[ann.type]
+  if (!spec.vertices) return spec.handles
+  const n = ann.points.length - (isClosed(ann.points) ? 1 : 0)
+  return Array.from({ length: n }, (_, i) => [i, i] as const)
+}
+
 /** Where each of a drawing's handles is drawn. */
 export function handlePositions(r: Resolved): Px[] {
   const spec = TOOLS[r.ann.type]
-  return spec.handles.map(
+  return handlesOf(r.ann).map(
     ([a, b], i) => spec.handleAt?.(r, i) ?? { x: r.px[a]!.x, y: r.px[b]!.y },
   )
 }

@@ -606,6 +606,90 @@ describe('Annotations: placing tools', () => {
     expect(t.drawings.tool).toBe('brush')
   })
 
+  it('places a polyline a click per vertex until its last vertex is clicked again', () => {
+    const t = setup()
+    t.drawings.setTool('polyline')
+    for (const [x, y] of [
+      [100, 500],
+      [200, 400],
+      [300, 450],
+    ] as const) {
+      t.down(x, y)
+      t.up(x, y)
+      t.move(x + 50, y, false)
+    }
+    expect(t.drawings.list()).toHaveLength(0)
+    // The second press of a double-click lands on the vertex just placed.
+    t.down(302, 451)
+    expect(t.drawings.list()[0]!.points).toEqual([
+      { time: 600, price: 50 },
+      { time: 1200, price: 60 },
+      { time: 1800, price: 55 },
+    ])
+    expect(t.drawings.tool).toBeNull()
+    expect(t.changes).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes a polyline on its first vertex, and keeps it closed while that vertex is dragged', () => {
+    const t = setup()
+    t.drawings.setTool('polyline')
+    for (const [x, y] of [
+      [100, 500],
+      [200, 400],
+      [300, 500],
+      [100, 500],
+    ] as const) {
+      t.down(x, y)
+      t.up(x, y)
+    }
+    const [shape] = t.drawings.list()
+    expect(shape!.points).toHaveLength(4)
+    expect(shape!.points[3]).toEqual(shape!.points[0])
+    // Inside the closed outline grabs it.
+    t.drawings.select(null)
+    expect(t.cursor(200, 470)).toBe('pointer')
+
+    t.drawings.select(shape!.id)
+    t.down(100, 500)
+    t.move(100, 600)
+    t.up(100, 600)
+    const moved = t.drawings.get(shape!.id)!.points
+    expect(moved[0]).toEqual({ time: 600, price: 40 })
+    expect(moved[3]).toEqual(moved[0])
+  })
+
+  it('finishes a polyline on Enter, drops one with a single vertex, and starts one with a drag', () => {
+    const t = setup()
+    t.drawings.setTool('polyline')
+    t.down(100, 500)
+    t.move(200, 400)
+    t.up(200, 400)
+    t.move(300, 450, false)
+    key(t.element, { key: 'Enter' })
+    expect(t.drawings.list()[0]!.points).toEqual([
+      { time: 600, price: 50 },
+      { time: 1200, price: 60 },
+    ])
+
+    t.drawings.setTool('polyline')
+    t.down(100, 500)
+    t.up(100, 500)
+    key(t.element, { key: 'Enter' })
+    expect(t.drawings.list()).toHaveLength(1)
+    expect(t.changes).toHaveBeenCalledTimes(1)
+  })
+
+  it('finishes a polyline at its most vertices', () => {
+    const t = setup()
+    const most = TOOLS.polyline.vertices!
+    t.drawings.setTool('polyline')
+    for (let i = 0; i < most; i++) {
+      t.down(100 + i * 20, 500)
+      t.up(100 + i * 20, 500)
+    }
+    expect(t.drawings.list()[0]!.points).toHaveLength(most)
+  })
+
   it('starts drawings from the tool preset', () => {
     const t = setup()
     const ray = { style: { extend: 'end' as const } }
@@ -989,6 +1073,17 @@ describe('validateAnnotation', () => {
     ).toEqual([
       'a disjointChannel annotation takes 4 point(s), got 3',
       'style.pitchfork must be one of "original", "schiff", "modifiedSchiff", "inside"',
+    ])
+    const polyline = (n: number) => ({
+      type: 'polyline',
+      points: Array.from({ length: n }, (_, i) => ({ time: i * 60, price: i })),
+    })
+    expect(validateAnnotation(polyline(1))).toEqual([
+      'a polyline annotation takes at least 2 points, got 1',
+    ])
+    expect(validateAnnotation(polyline(100))).toEqual([])
+    expect(validateAnnotation(polyline(101))).toEqual([
+      'a polyline annotation takes at most 100 points, got 101',
     ])
   })
 
@@ -1611,6 +1706,31 @@ describe('tool hit-testing', () => {
     ])
     expect(TOOLS.ellipse.hit(r, { x: 50, y: 25 })).toBe(true)
     expect(TOOLS.ellipse.hit(r, { x: 2, y: 2 })).toBe(false)
+  })
+
+  it('gives a polyline a handle per vertex, one fewer when closed', () => {
+    const open = resolved('polyline', [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+    ])
+    expect(handlePositions(open)).toHaveLength(3)
+    expect(TOOLS.polyline.hit(open, { x: 50, y: 50 })).toBe(false)
+
+    const closed = resolved('polyline', [
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+      { x: 0, y: 0 },
+    ])
+    closed.ann.points = [
+      { time: 0, price: 1 },
+      { time: 60, price: 1 },
+      { time: 60, price: 0 },
+      { time: 0, price: 1 },
+    ]
+    expect(handlePositions(closed)).toHaveLength(3)
+    expect(TOOLS.polyline.hit(closed, { x: 70, y: 40 })).toBe(true)
   })
 
   it('builds a rotated rectangle from a side and the far side’s distance', () => {

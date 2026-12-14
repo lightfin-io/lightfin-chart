@@ -87,6 +87,9 @@ import type { UTCTimestamp } from '../data/types'
  *   - `rectangle` [2] / `ellipse` [2] — filled, between opposite corners.
  *   - `triangle` [3] — filled, between three corners.
  *   - `brush` [2 or more] — a freehand stroke.
+ *   - `polyline` [2 to 100] — a line through its points in order, placed a
+ *     click per vertex. Ending on a copy of the first point closes and fills
+ *     it; `style.arrow` adds arrowheads to an open one (a Path).
  *   - `rotatedRectangle` [3] — filled: one side from the first point to the
  *     second, the opposite side as far from it as the third.
  *   - `arrowMarker` [2] — a solid block arrow from its tail (first point) to
@@ -164,6 +167,7 @@ export type AnnotationType =
   | 'ellipse'
   | 'triangle'
   | 'brush'
+  | 'polyline'
   | 'rotatedRectangle'
   | 'arrowMarker'
   | 'circle'
@@ -231,7 +235,7 @@ export interface AnnotationStyle {
   textColor?: string
   /** Trend line, trend angle, channels, and Fib channel: run past these ends to the pane's edge. Default none. */
   extend?: LineEnds
-  /** Trend line, trend angle, curve, and double curve: arrowheads on these ends. Default none. */
+  /** Trend line, trend angle, polyline, curve, and double curve: arrowheads on these ends. Default none. */
   arrow?: LineEnds
   /** Trend line: show the price change, bar count, and elapsed time. Default false. */
   showStats?: boolean

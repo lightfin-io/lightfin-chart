@@ -646,6 +646,26 @@ export const ICONS = {
       seg(14, 24, 4, 14, -0.5) +
       rings([4, 14], [13, 5], [18.5, 19.5]),
   ),
+  path: drawIcon(
+    chain([
+      [5, 22],
+      [10, 9],
+      [18, 19],
+    ]) +
+      seg(18, 19, 23.6, 5, 2.6, 4) +
+      arrowHead(23.6, 5, 18, 19, 4.4) +
+      rings([5, 22], [10, 9], [18, 19]),
+  ),
+  polyline: (() => {
+    const pts: [number, number][] = [
+      [5, 11],
+      [14, 4],
+      [24, 12],
+      [19, 23],
+      [8, 20],
+    ]
+    return drawIcon(chain(pts, true) + rings(...pts))
+  })(),
   circle: drawIcon(
     trace(t => polar(14, 14, 10, -Math.PI / 4 + 0.27 + t * (Math.PI * 2 - 0.54)), 0, 0, 56) +
       rings([14, 14], polar(14, 14, 10, -Math.PI / 4)),

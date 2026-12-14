@@ -66,6 +66,66 @@ const tools = [
   },
 ] as const
 
+test('a path is clicked out vertex by vertex and finished with a double-click', async ({
+  page,
+}) => {
+  await openDemo(page)
+  const { origin, main } = await layout(page)
+  const at = (x: number, y: number) =>
+    [
+      origin.x + main.left + main.width * x,
+      origin.y + main.top + main.height * y,
+    ] as const
+  const drawings = () => page.evaluate(() => window.drawings.toJSON())
+
+  await page.getByRole('button', { name: 'More shapes' }).click()
+  await page.getByRole('menuitem', { name: 'Path', exact: true }).click()
+  await page.mouse.click(...at(0.2, 0.6))
+  await page.mouse.click(...at(0.3, 0.4))
+  await page.mouse.click(...at(0.4, 0.55))
+  expect(await drawings()).toEqual([])
+  await page.mouse.dblclick(...at(0.5, 0.35))
+  const [path] = await drawings()
+  expect(path).toMatchObject({ type: 'polyline', style: { arrow: 'end' } })
+  expect(path!.points).toHaveLength(4)
+  expect(await page.evaluate(() => window.drawings.tool)).toBeNull()
+})
+
+test('a polyline closes on its first vertex, or finishes open on Enter', async ({
+  page,
+}) => {
+  await openDemo(page)
+  const { origin, main } = await layout(page)
+  const at = (x: number, y: number) =>
+    [
+      origin.x + main.left + main.width * x,
+      origin.y + main.top + main.height * y,
+    ] as const
+  const drawings = () => page.evaluate(() => window.drawings.toJSON())
+  const arm = async () => {
+    await page.getByRole('button', { name: 'More shapes' }).click()
+    await page.getByRole('menuitem', { name: 'Polyline', exact: true }).click()
+  }
+
+  await arm()
+  await page.mouse.click(...at(0.2, 0.6))
+  await page.mouse.click(...at(0.3, 0.4))
+  await page.mouse.click(...at(0.4, 0.6))
+  await page.mouse.click(...at(0.2, 0.6))
+  const [closed] = await drawings()
+  expect(closed!.type).toBe('polyline')
+  expect(closed!.points).toHaveLength(4)
+  expect(closed!.points[3]).toEqual(closed!.points[0])
+
+  await arm()
+  await page.mouse.click(...at(0.55, 0.6))
+  await page.mouse.click(...at(0.65, 0.4))
+  await page.keyboard.press('Enter')
+  const [, open] = await drawings()
+  expect(open!.points).toHaveLength(2)
+  expect(open!.style).toEqual({})
+})
+
 for (const { title, type, anchors } of tools) {
   test(`${title} is placed anchor by anchor, selectable, and editable`, async ({
     page,

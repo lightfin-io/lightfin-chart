@@ -18,7 +18,9 @@ import {
   drawAnnotation,
   effectiveStyle,
   handlePositions,
+  handlesOf,
   hitAnnotation,
+  isClosed,
   labelBox,
   resolveStyle,
 } from './tools'
@@ -66,7 +68,13 @@ const CLONE_OFFSET = 16
 const LINE_HEIGHT = 1.3
 
 type Drag = { ann: Annotation; moved: boolean } & (
-  | { kind: 'handle'; handle: readonly [number, number]; perBar?: number }
+  | {
+      kind: 'handle'
+      handle: readonly [number, number]
+      perBar?: number
+      // A closed outline's first vertex, which its last point copies.
+      closes?: boolean
+    }
   | { kind: 'move'; from: Px; orig: AnnotationPoint[] }
 )
 
@@ -92,8 +100,10 @@ const nextId = () =>
 /**
  * Drawing tools on a chart: lines, channels, Fibonacci, Gann, cycles, patterns,
  * shapes, labels, and measurements (see {@link AnnotationType}). Pick a tool
- * with {@link setTool}, then drag or click out its points on the price pane;
- * select a drawing to drag it or its handles. Delete/Backspace removes the
+ * with {@link setTool}, then drag or click out its points on the price pane.
+ * A polyline takes a click per vertex: click the last one again (or
+ * double-click, or press Enter) to finish, or click the first to close it.
+ * Select a drawing to drag it or its handles. Delete/Backspace removes the
  * selection, Escape cancels, Ctrl/⌘+Z undoes (Shift, or Ctrl+Y, redoes), and
  * double-clicking a text or callout edits it. With the cursor active,
  * Shift-drag measures price and time for the duration of the drag.
@@ -696,9 +706,8 @@ export class Annotations {
           const i = handles.findIndex(
             h => Math.hypot(p.x - h.x, p.y - h.y) <= HANDLE_RADIUS + 3,
           )
-          if (i !== -1) {
-            return { ann: selected, handle: TOOLS[selected.type].handles[i]! }
-          }
+          if (i !== -1)
+            return { ann: selected, handle: handlesOf(selected)[i]! }
         }
         if (hitAnnotation(r, p)) return { ann: selected }
       }
@@ -720,6 +729,10 @@ export class Annotations {
     const point = { time: e.time, price: e.price }
 
     const draft = this.draft
+    if (draft && TOOLS[draft.ann.type].vertices) {
+      this.addVertex(draft, point)
+      return this.claim(e)
+    }
     if (draft) {
       const { points } = draft.ann
       for (let i = draft.placed; i < points.length; i++)
@@ -763,6 +776,7 @@ export class Annotations {
           perBar: TOOLS[hit.ann.type].keepRatio
             ? this.perBar(hit.ann.points)
             : undefined,
+          closes: hit.handle[0] === 0 && isClosed(hit.ann.points),
           moved: false,
         }
       : {
@@ -892,10 +906,11 @@ export class Annotations {
     if (drag.kind === 'handle') {
       if (e.time === null) return
       const [a, b] = drag.handle
-      drag.ann.points[a]!.time = e.time
-      drag.ann.points[b]!.price = e.price
-      if (TOOLS[drag.ann.type].keepRatio)
-        this.keepRatio(drag.ann.points, a, drag.perBar)
+      const { points } = drag.ann
+      points[a]!.time = e.time
+      points[b]!.price = e.price
+      if (TOOLS[drag.ann.type].keepRatio) this.keepRatio(points, a, drag.perBar)
+      if (drag.closes) points[points.length - 1] = { ...points[0]! }
     } else {
       // Whole bars horizontally so points stay on bar times; free in price.
       drag.ann.points = this.shifted(
@@ -934,6 +949,11 @@ export class Annotations {
           }
         }
         draft.placed = 2
+        if (spec.vertices) {
+          draft.ann.points.push({ ...draft.ann.points[1]! })
+          this.handle.redraw('overlay')
+          return
+        }
         this.derive(draft)
         if (draft.placed >= clicks(draft)) this.commitDraft()
       }
@@ -942,6 +962,51 @@ export class Annotations {
     const drag = this.drag
     this.drag = null
     if (drag?.moved) this.changed()
+  }
+
+  /**
+   * A click while placing a polyline: on its last vertex, finish it; on its
+   * first (with at least three down), close it; anywhere else, add a vertex.
+   */
+  private addVertex(draft: Draft, point: AnnotationPoint): void {
+    const { points } = draft.ann
+    const at = this.toPx(point)
+    const near = (p: AnnotationPoint) => {
+      const q = this.toPx(p)
+      return (
+        !!at && !!q && Math.hypot(q.x - at.x, q.y - at.y) <= HANDLE_RADIUS + 3
+      )
+    }
+    if (near(points[draft.placed - 1]!)) {
+      this.finishVertices()
+      return
+    }
+    if (draft.placed >= 3 && near(points[0]!)) {
+      points[draft.placed] = { ...points[0]! }
+      draft.placed++
+      this.finishVertices()
+      return
+    }
+    points[draft.placed++] = { ...point }
+    points.push({ ...point })
+    if (draft.placed >= TOOLS[draft.ann.type].vertices!) this.finishVertices()
+    else this.handle.redraw('overlay')
+  }
+
+  /** Commit a polyline's placed vertices, or drop it with too few. */
+  private finishVertices(): void {
+    const draft = this.draft!
+    draft.ann.points.length = draft.placed
+    if (draft.placed >= TOOLS[draft.ann.type].points) this.commitDraft()
+    else {
+      this.draft = null
+      this.handle.redraw('overlay')
+    }
+  }
+
+  private toPx(p: AnnotationPoint): Px | null {
+    const x = this.chart.timeToCoordinate(p.time)
+    return x === null ? null : { x, y: this.chart.priceToCoordinate(p.price) }
   }
 
   /** Set the points a draft's tool derives, once only its last click is left. */
@@ -1032,6 +1097,9 @@ export class Annotations {
       else this.undo()
     } else if (e.ctrlKey && key === 'y') {
       this.redo()
+    } else if (e.key === 'Enter' && this.draft) {
+      if (!TOOLS[this.draft.ann.type].vertices) return
+      this.finishVertices()
     } else if (e.key === 'Escape') {
       // A no-op Escape must not preventDefault, or the browser can't use it
       // to leave fullscreen.

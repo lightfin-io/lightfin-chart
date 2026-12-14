@@ -186,8 +186,10 @@ const TOOL_GROUPS = [
         items: [
           item('rectangle', 'rectangle', 'Rectangle'),
           item('rotatedRectangle', 'rotatedRectangle', 'Rotated rectangle'),
+          item('polyline', 'path', 'Path', { style: { arrow: 'end' } }),
           item('circle', 'circle', 'Circle'),
           item('ellipse', 'ellipse', 'Ellipse'),
+          item('polyline', 'polyline', 'Polyline'),
           item('triangle', 'triangle', 'Triangle'),
           item('arc', 'arc', 'Arc'),
           item('curve', 'curve', 'Curve'),
@@ -501,9 +503,10 @@ export function createLeftToolbar(
   const offTool = annotations.on('toolChange', tool => {
     if (!tool) armed = null
     else if (armed?.tool !== tool) {
-      // Armed from outside the toolbar: show the first item for it.
+      // Armed from outside the toolbar: show its plain item, else the first.
       const group = groups.find(g => g.items.some(it => it.tool === tool))
-      armed = group?.items.find(it => it.tool === tool) ?? null
+      const items = group?.items.filter(it => it.tool === tool) ?? []
+      armed = items.find(it => !it.preset) ?? items[0] ?? null
       if (group && armed) group.show(armed)
     }
     sync()

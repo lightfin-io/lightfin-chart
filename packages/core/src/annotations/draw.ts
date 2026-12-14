@@ -70,6 +70,13 @@ export interface ToolSpec {
   derive?(px: readonly Px[]): Px[]
   freehand?: true
   /**
+   * Placed a click per vertex, from {@link points} up to this many, until
+   * the last vertex is clicked again (or Enter). Clicking the first closes
+   * the outline, which then ends on a copy of its first point. Each vertex
+   * gets a handle; {@link handles} is unused.
+   */
+  vertices?: number
+  /**
    * Place every point from one click (CSS px), e.g. a position's default
    * target and stop.
    */
@@ -305,6 +312,7 @@ const FILLED = new Set<AnnotationType>([
   'ellipse',
   'triangle',
   'rotatedRectangle',
+  'polyline',
   'circle',
   'arc',
   'sector',
