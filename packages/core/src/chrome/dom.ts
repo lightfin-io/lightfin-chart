@@ -46,7 +46,7 @@ function chartIcon(content: string, strokeWidth = 1.2): string {
   return `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${content}</svg>`
 }
 
-/** Drawing-tool icons: 28×28 filled geometry, shown at 28px on the left toolbar. */
+/** Drawing-tool icons: 28×28 filled geometry, shown at 24px on the left toolbar and in its flyouts. */
 function drawIcon(inner: string): string {
   return `<svg viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">${inner}</svg>`
 }

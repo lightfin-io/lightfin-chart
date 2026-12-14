@@ -188,8 +188,10 @@ main,
   box-shadow: 0 1.3rem 4rem -2.25rem #000;
 }
 .demo__canvas {
-  /* Definite height so the chart's height: 100% resolves. min-height does not. */
-  height: 520px;
+  /* Definite height so the chart's height: 100% resolves. min-height does not.
+     Tall enough that the left drawing toolbar shows every tool without scrolling
+     (14 icon buttons, two separators, and the top and bottom toolbars). */
+  height: 608px;
   border-radius: 0.5rem;
   background: #0b0f14;
 }
@@ -444,9 +446,6 @@ main,
   }
   .hero__art {
     display: none;
-  }
-  .demo__canvas {
-    height: 420px;
   }
   .features,
   .bundle,
