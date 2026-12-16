@@ -264,7 +264,7 @@ export class Hud {
         title,
       ),
       paneButton(
-        { icon: 'close', action: 'remove', label: 'Remove' },
+        { icon: 'trash', action: 'remove', label: 'Remove' },
         () => handle.remove(),
         title,
       ),
