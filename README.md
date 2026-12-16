@@ -9,7 +9,7 @@ drawing tools, smooth pan/zoom, and live data, rendered on HTML5 Canvas2D.
 The core is framework-agnostic vanilla TypeScript; framework bindings and the
 docs site live beside it.
 
-<img width="1187" height="607" alt="Screenshot of Lightfin Chart" src="https://github.com/user-attachments/assets/bd0d8b0d-6d29-4a21-acb0-af5100df0d78" />
+<img width="1477" height="827" alt="Chart screenshot" src="https://github.com/user-attachments/assets/bcac92f4-d590-4655-a278-efad1fd5b73f" />
 
 Library usage is in [`packages/core/README.md`](./packages/core/README.md).
 
