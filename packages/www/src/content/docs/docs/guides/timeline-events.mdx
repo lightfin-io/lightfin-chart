@@ -10,8 +10,11 @@ import { Code } from '@astrojs/starlight/components'
 import eventChartSource from '../../../../components/EventChart.tsx?raw'
 import EventTagsDemo from '../../../../components/EventTagsDemo.tsx'
 
-`addEventTags()` draws a house-shaped button on the timeline for each event.
-This demo uses **E** for earnings and **D** for dividends. Clicking or tapping
+`addEventTags()` draws a button on the timeline for each event. The button is
+a house by default, a circle (`shape: 'circle'`), or a rounded rectangle
+(`shape: 'rectangle'`).
+This demo uses **E** for earnings, a circle **D** for dividends, and a rounded
+rectangle for the guidance update. Clicking or tapping
 a button calls `onSelect` with the event and its position so your app can open
 the detail card.
 
@@ -170,14 +173,19 @@ example positions it with `point` and clears its selection through
 
 ## Symbols and colors
 
-Set `symbol` to the text you want in the badge. The chart draws it in bold
-white. `symbolColor` sets the badge fill and defaults to the theme's
-`lineColor`.
+Set `symbol` to the text you want in the badge. The chart draws it in bold,
+in the accent color. `symbolColor` sets that accent — the stroke, the letter,
+and the hover guide — and defaults to the theme's `lineColor`. The badge fill
+is the theme's `eventTagBg`. Hover leaves the badge as it is. While its card
+is open, the tag inverts: accent fill, `eventTagBg` stroke, and a white
+letter. The accent stroke sits one pixel inside the badge, so the outer edge
+stays `eventTagBg`. `shape` is `house`, `circle`, or `rectangle`.
 
 ```ts
 const split: ChartEvent = {
   time: 1704326400,
   symbol: 'S',
+  shape: 'circle',
   symbolColor: '#7e57c2',
   title: 'Stock split',
   body: '4-for-1',

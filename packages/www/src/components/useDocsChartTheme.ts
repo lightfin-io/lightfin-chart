@@ -21,6 +21,7 @@ const LIGHT_CHART_THEME: ChartTheme = {
   panelInputBg: '#ffffff',
   scrollbarThumbColor: '#8f8f8f',
   scrollbarTrackColor: '#dedede',
+  eventTagBg: '#ffffff',
   colorScheme: 'light',
 }
 

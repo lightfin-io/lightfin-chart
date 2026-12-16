@@ -62,6 +62,12 @@ export interface ChartTheme {
   /** Scrollbar track. */
   scrollbarTrackColor: string
   /**
+   * Fill inside event-tag badges. The stroke and the symbol use the event's
+   * accent color. Use a near-black on a dark chart, and a light fill on a
+   * light chart, so the letter stays readable over the volume bars.
+   */
+  eventTagBg: string
+  /**
    * `dark` or `light`. Sets `color-scheme` for native controls such as range
    * sliders and checkboxes.
    */
@@ -255,6 +261,7 @@ export const DEFAULT_THEME: ChartTheme = {
   panelInputBg: '#131722',
   scrollbarThumbColor: '#676a72',
   scrollbarTrackColor: '#2e323c',
+  eventTagBg: '#0a0c12',
   colorScheme: 'dark',
 }
 

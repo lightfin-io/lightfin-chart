@@ -30,14 +30,32 @@ import type { EventsRequest } from './loader'
 
 export type { EventsRequest }
 
+/**
+ * Badge outline. `house` is a peaked flag, `circle` is round, and
+ * `rectangle` has rounded corners.
+ */
+export type EventTagShape = 'house' | 'circle' | 'rectangle'
+
 /** A scheduled event anchored to a time, shown as a tag at the bottom of the pane. */
 export interface ChartEvent {
   /** When the event happens, in Unix seconds UTC (matched to the nearest bar). */
   time: UTCTimestamp
-  /** Bold white text drawn in the tag. Defaults to a bullet. */
+  /**
+   * Bold text in the accent color, or white while the tag is selected.
+   * Defaults to a bullet.
+   */
   symbol?: string
-  /** Tag fill and hover guide color. Defaults to the theme's `lineColor`. */
+  /**
+   * Accent for the stroke, the symbol, and the hover guide. Defaults to the
+   * theme's `lineColor`. The badge fill is the theme's `eventTagBg`. A
+   * selected tag inverts: accent fill, `eventTagBg` stroke, white symbol.
+   */
   symbolColor?: string
+  /**
+   * `house`, `circle`, or `rectangle`. Defaults to {@link EventTagsOptions.shape},
+   * then `house`.
+   */
+  shape?: EventTagShape
   /** Heading for the host's popover (not drawn by the library). */
   title?: string
   /** Body text for the host's popover (not drawn by the library). */
@@ -72,6 +90,8 @@ export interface EventTagsOptions {
   card?: HTMLElement
   /** Called along with hiding {@link EventTagsOptions.card}. */
   onDismiss?: () => void
+  /** Shape used when an event omits {@link ChartEvent.shape}. Defaults to `house`. */
+  shape?: EventTagShape
 }
 
 export interface EventTags {
@@ -83,11 +103,20 @@ export interface EventTags {
   remove(): void
 }
 
-// Tag box: a house-shaped badge sitting just above the time axis. Rows stack
-// upward when neighbouring tags would overlap.
+// Tag box: a house, circle, or rounded rectangle sitting just above the time
+// axis. Rows stack upward when neighbouring tags would overlap.
 const PAD_X = 5
-const ROOF_H = 5
-const BOX_H = 16 + ROOF_H
+const ROOF_H = 6
+// Rectangular part of the house. Taller than the circle and rectangle so the
+// letter sits in the body, clear of the bottom edge.
+const BODY_H = 20
+const HOUSE_H = BODY_H + ROOF_H
+const BOX_H = 24
+const STROKE = 1.5
+// Dark fill left outside the accent stroke, so the silhouette's edge is the
+// badge background rather than the accent.
+const RIM = 1
+const CORNER = 4
 const BOTTOM_GAP = 6
 const ROW_GAP = 3
 // Min horizontal gap (CSS px) between two tags before the later one stacks up.
@@ -101,10 +130,17 @@ interface TagRect {
   index: number
   symbol: string
   color: string
+  shape: EventTagShape
   cx: number
   left: number
   top: number
   width: number
+  height: number
+}
+
+/** A laid-out tag before its row is given a vertical position. */
+interface TagDraft extends Omit<TagRect, 'top'> {
+  row: number
 }
 
 /**
@@ -117,7 +153,7 @@ export function addEventTags(
   options: EventTagsOptions,
 ): EventTags {
   const { theme } = chart.getOptions()
-  const font = `bold ${theme.fontSize}px ${theme.fontFamily}`
+  const font = `bold ${theme.fontSize + 2}px ${theme.fontFamily}`
   const { card, onDismiss: dismiss } = options
   let events: ChartEvent[] = []
   let selectedIndex = -1
@@ -131,26 +167,49 @@ export function addEventTags(
   const layout = (main = chart.paneLayout().main): TagRect[] => {
     const measure = measureCtx(font)
     const rowRight: number[] = []
-    const rects: TagRect[] = []
+    const rowHeight: number[] = []
+    const drafts: TagDraft[] = []
     for (const [index, event] of events.entries()) {
       const cx = chart.timeToCoordinate(event.time)
       if (cx == null) continue
       const symbol = event.symbol || '•'
-      const width = Math.max(
-        BOX_H,
-        measure.measureText(symbol).width + PAD_X * 2,
+      const shape = resolveShape(event.shape, options.shape)
+      const { width, height } = tagSize(
+        shape,
+        measure.measureText(symbol).width,
       )
       const left = cx - width / 2
       if (left + width < main.left || left > main.left + main.width) continue
       let row = 0
       while (rowRight[row] != null && rowRight[row]! > left - MIN_GAP) row++
       rowRight[row] = left + width
-      const top =
-        main.top + main.height - BOTTOM_GAP - BOX_H - row * (BOX_H + ROW_GAP)
+      rowHeight[row] = Math.max(rowHeight[row] ?? 0, height)
       const color = event.symbolColor || theme.lineColor
-      rects.push({ event, index, symbol, color, cx, left, top, width })
+      drafts.push({
+        event,
+        index,
+        symbol,
+        color,
+        shape,
+        cx,
+        left,
+        width,
+        height,
+        row,
+      })
     }
-    return rects
+    const rowOffset: number[] = []
+    let stacked = 0
+    for (let row = 0; row < rowHeight.length; row++) {
+      rowOffset[row] = stacked
+      stacked += rowHeight[row]! + ROW_GAP
+    }
+    const floor = main.top + main.height - BOTTOM_GAP
+    return drafts.map(d => ({
+      ...d,
+      // Share a baseline with the rest of the row; a taller badge grows upward.
+      top: floor - rowOffset[d.row]! - d.height,
+    }))
   }
 
   const hitTag = (
@@ -172,7 +231,7 @@ export function addEventTags(
         point.x >= r.left &&
         point.x <= r.left + r.width &&
         point.y >= r.top &&
-        point.y <= r.top + BOX_H
+        point.y <= r.top + r.height
       ) {
         return r
       }
@@ -180,7 +239,15 @@ export function addEventTags(
   }
 
   const handle: PrimitiveHandle = chart.attachPrimitive({
-    draw: (ctx, view) => drawTags(ctx, view, layout(view.pane), font),
+    draw: (ctx, view) =>
+      drawTags(
+        ctx,
+        view,
+        layout(view.pane),
+        font,
+        theme.eventTagBg,
+        selectedIndex,
+      ),
     drawOverlay: (ctx, view) => {
       if (card?.hidden !== false || selectedIndex < 0) return
       const tag = layout(view.pane).find(r => r.index === selectedIndex)
@@ -193,7 +260,6 @@ export function addEventTags(
       if (tag.index !== selectedIndex || card?.hidden !== false) {
         drawGuide(ctx, view, tag)
       }
-      drawHighlight(ctx, view, tag)
       return true
     },
     pointerDown: e => {
@@ -221,7 +287,7 @@ export function addEventTags(
       if (tag?.index !== p.index) return
       if (card) {
         selectedIndex = tag.index
-        handle.redraw('overlay')
+        handle.redraw()
       }
       options.onSelect?.(tag.event, position(chart, tag))
     },
@@ -233,7 +299,7 @@ export function addEventTags(
     card &&
     new MutationObserver(() => {
       if (card.hidden) selectedIndex = -1
-      handle.redraw('overlay')
+      handle.redraw()
     })
   if (cardObserver && card)
     cardObserver.observe(card, { attributeFilter: ['hidden'] })
@@ -314,6 +380,8 @@ function drawTags(
   { pane, dpr }: PrimitiveView,
   rects: TagRect[],
   font: string,
+  bg: string,
+  selectedIndex: number,
 ): void {
   ctx.save()
   // Keep tags inside the main pane.
@@ -323,12 +391,26 @@ function drawTags(
   ctx.font = font
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = STROKE
+  ctx.setLineDash([])
   for (const r of rects) {
-    housePath(ctx, r.left, r.top, r.width, BOX_H, dpr)
-    ctx.fillStyle = r.color
+    const selected = r.index === selectedIndex
+    // Resting: a 1px dark rim, then the accent stroke. Selected: the dark
+    // stroke is the border itself, so the rim is not stacked on top of it.
+    const strokeInset = selected ? STROKE / 2 : RIM + STROKE / 2
+    const fillInset = selected ? STROKE : RIM + STROKE
+    tagPath(ctx, r, dpr)
+    ctx.fillStyle = bg
     ctx.fill()
-    ctx.fillStyle = '#fff'
-    ctx.fillText(r.symbol, r.cx, r.top + (ROOF_H + BOX_H) / 2 + 0.5)
+    tagPath(ctx, r, dpr, fillInset)
+    ctx.fillStyle = selected ? r.color : bg
+    ctx.fill()
+    tagPath(ctx, r, dpr, strokeInset)
+    ctx.strokeStyle = selected ? bg : r.color
+    ctx.stroke()
+    ctx.fillStyle = selected ? '#fff' : r.color
+    ctx.fillText(r.symbol, r.cx, textY(r))
   }
   ctx.restore()
 }
@@ -358,19 +440,96 @@ function drawGuide(
   ctx.restore()
 }
 
-function drawHighlight(
+/** Center of the glyph: the house body, or the middle of a circle or rectangle. */
+function textY(r: TagRect): number {
+  const mid = r.shape === 'house' ? (ROOF_H + r.height) / 2 : r.height / 2 + 1
+  return r.top + mid
+}
+
+function tagPath(
   ctx: CanvasRenderingContext2D,
-  { dpr }: PrimitiveView,
   r: TagRect,
+  dpr: number,
+  inset = 0,
 ): void {
-  ctx.save()
-  housePath(ctx, r.left - 1, r.top - 1, r.width + 2, BOX_H + 2, dpr)
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)'
-  ctx.lineWidth = 1.5
-  ctx.lineJoin = 'round'
-  ctx.setLineDash([])
-  ctx.stroke()
-  ctx.restore()
+  const width = r.width - inset * 2
+  const height = r.height - inset * 2
+  if (width <= 0 || height <= 0) {
+    ctx.beginPath()
+    return
+  }
+  const left = r.left + inset
+  const top = r.top + inset
+  if (r.shape === 'circle') {
+    const snap = (v: number) => Math.round(v * dpr) / dpr
+    ctx.beginPath()
+    ctx.arc(
+      snap(r.cx),
+      snap(r.top + r.height / 2),
+      snap(width / 2),
+      0,
+      Math.PI * 2,
+    )
+    return
+  }
+  if (r.shape === 'rectangle') {
+    roundRectPath(ctx, left, top, width, height, CORNER - inset, dpr)
+    return
+  }
+  housePath(ctx, left, top, width, height, dpr)
+}
+
+function resolveShape(
+  eventShape: EventTagShape | undefined,
+  fallback: EventTagShape | undefined,
+): EventTagShape {
+  if (
+    eventShape === 'house' ||
+    eventShape === 'circle' ||
+    eventShape === 'rectangle'
+  )
+    return eventShape
+  if (fallback === 'circle' || fallback === 'rectangle') return fallback
+  return 'house'
+}
+
+/**
+ * A circle grows to stay round. A house or rounded rectangle stays one row
+ * tall and widens for the label.
+ */
+function tagSize(
+  shape: EventTagShape,
+  textWidth: number,
+): { width: number; height: number } {
+  const width = Math.max(BOX_H, textWidth + PAD_X * 2)
+  if (shape === 'circle') return { width, height: width }
+  if (shape === 'house') return { width, height: HOUSE_H }
+  return { width, height: BOX_H }
+}
+
+/** A device-pixel-snapped rounded rectangle. */
+function roundRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+  dpr: number,
+): void {
+  const snap = (v: number) => Math.round(v * dpr) / dpr
+  const left = snap(x)
+  const top = snap(y)
+  const width = snap(x + w) - left
+  const height = snap(y + h) - top
+  ctx.beginPath()
+  ctx.roundRect(
+    left,
+    top,
+    width,
+    height,
+    Math.min(Math.max(0, radius), width / 2, height / 2),
+  )
 }
 
 /** A device-pixel-snapped house with a peaked roof and a flat base. */

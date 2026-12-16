@@ -165,6 +165,7 @@ addEventTags(chart, {
         {
           time: at(0.55),
           symbol: 'D',
+          shape: 'circle',
           symbolColor: chart.getOptions().theme.upColor,
           title: 'Dividend',
           body: '$0.24 / share · ex-date',
@@ -172,6 +173,7 @@ addEventTags(chart, {
         {
           time: at(0.8),
           symbol: 'E',
+          shape: 'rectangle',
           title: 'Guidance update',
           body: 'Raised FY outlook',
         },

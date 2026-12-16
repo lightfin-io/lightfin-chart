@@ -37,6 +37,7 @@ const events: ChartEvent[] = [
   {
     time: timeAt(40),
     symbol: 'D',
+    shape: 'circle',
     symbolColor: '#26a69a',
     title: 'Dividend',
     body: '$0.24 / share · ex-date',
@@ -44,6 +45,7 @@ const events: ChartEvent[] = [
   {
     time: timeAt(56),
     symbol: 'E',
+    shape: 'rectangle',
     title: 'Guidance update',
     body: 'Raised FY outlook',
   },

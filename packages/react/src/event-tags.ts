@@ -6,7 +6,7 @@ import { useChartEffect } from './hooks'
 
 export interface UseEventTagsOptions extends Pick<
   EventTagsOptions,
-  'getEvents' | 'onSelect' | 'onDismiss'
+  'getEvents' | 'onSelect' | 'onDismiss' | 'shape'
 > {
   /** The host's detail card. Use a callback ref to pass its DOM element. */
   card?: HTMLElement | null
@@ -22,6 +22,7 @@ export function useEventTags({
   card,
   onSelect,
   onDismiss,
+  shape,
 }: UseEventTagsOptions): void {
   const handleRef = useRef<EventTags | null>(null)
   const callbacks = useRef({ getEvents, onSelect, onDismiss })
@@ -42,6 +43,7 @@ export function useEventTags({
         onDismiss: hasDismissHandler
           ? () => callbacks.current.onDismiss?.()
           : undefined,
+        shape,
       })
       handleRef.current = handle
       return () => {
@@ -49,7 +51,7 @@ export function useEventTags({
         handle.remove()
       }
     },
-    [card, hasDismissHandler],
+    [card, hasDismissHandler, shape],
   )
 
   useChartEffect(() => {
