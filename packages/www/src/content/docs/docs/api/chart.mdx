@@ -131,6 +131,7 @@ const off = chart.on('crosshairMove', e => {
 | `seriesChange`        | `Series`                     | A new series replaced the previous.                  |
 | `indicatorsChange`    | `void`                       | An indicator was added/removed/shown/reconfigured.   |
 | `layoutChange`        | `void`                       | The chart resized or panes changed.                  |
+| `visibleRangeChange`  | `{ from, to } \| null`       | The bars on screen changed. Null when none are.      |
 | `instrumentChange`    | `InstrumentInfo \| null`     | The instrument was set.                              |
 
 Call `chart.remove()` to destroy the instance and release its listeners.

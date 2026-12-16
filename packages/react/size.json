@@ -8,7 +8,7 @@
   {
     "name": "event tags hook (glue only; react + core external)",
     "passed": true,
-    "size": 333,
+    "size": 356,
     "sizeLimit": 1100
   }
 ]

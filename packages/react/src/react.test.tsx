@@ -197,9 +197,9 @@ describe('useChartEffect', () => {
 })
 
 describe('useEventTags', () => {
-  it('updates late events and handlers on the attached layer and removes it on unmount', () => {
+  it('asks again when getEvents changes, and keeps the latest handlers without reattaching', () => {
     const attach = vi.mocked(addEventTags)
-    const handle = { setEvents: vi.fn(), remove: vi.fn() }
+    const handle = { reload: vi.fn(), remove: vi.fn() }
     attach.mockReset()
     attach.mockReturnValue(handle)
 
@@ -211,6 +211,7 @@ describe('useEventTags', () => {
     const card = document.createElement('div')
     const firstSelect = vi.fn()
     const firstDismiss = vi.fn()
+    const firstGetEvents = vi.fn(() => [] as readonly ChartEvent[])
     const render = (props: UseEventTagsOptions) =>
       act(() =>
         root.render(
@@ -220,21 +221,36 @@ describe('useEventTags', () => {
         ),
       )
 
-    render({ events: [], card, onSelect: firstSelect, onDismiss: firstDismiss })
-    expect(handle.setEvents).toHaveBeenLastCalledWith([])
+    render({
+      getEvents: firstGetEvents,
+      card,
+      onSelect: firstSelect,
+      onDismiss: firstDismiss,
+    })
+    expect(attach).toHaveBeenCalledTimes(1)
+    expect(handle.reload).not.toHaveBeenCalled()
 
     const events: readonly ChartEvent[] = [{ time: 1704067200, symbol: 'E' }]
+    const getEvents = vi.fn(() => events)
     const onSelect = vi.fn()
     const onDismiss = vi.fn()
-    render({ events, card, onSelect, onDismiss })
+    render({ getEvents, card, onSelect, onDismiss })
     expect(attach).toHaveBeenCalledTimes(1)
-    expect(handle.setEvents).toHaveBeenLastCalledWith(events)
+    expect(handle.reload).toHaveBeenCalledTimes(1)
     expect(handle.remove).not.toHaveBeenCalled()
 
     const [chart, options] = attach.mock.calls[0]!
     const position = { point: { x: 20, y: 40 }, clientPoint: { x: 30, y: 50 } }
+    const request = {
+      from: 1,
+      to: 2,
+      signal: new AbortController().signal,
+    }
     expect(chart).toBe(fakeChart())
     expect(options.card).toBe(card)
+    expect(options.getEvents(request)).toBe(events)
+    expect(getEvents).toHaveBeenCalledWith(request)
+    expect(firstGetEvents).not.toHaveBeenCalled()
     options.onSelect?.(events[0]!, position)
     options.onDismiss?.()
     expect(onSelect).toHaveBeenCalledWith(events[0], position)

@@ -6,7 +6,7 @@ sidebar:
 ---
 
 ```tsx
-import { LightfinChart, useChartEffect, useChart } from '@lightfin/react'
+import { LightfinChart, useChart, useChartEffect } from '@lightfin/react'
 ```
 
 ## `<LightfinChart>`
@@ -15,17 +15,17 @@ Owns the chart's lifecycle: creates it on mount, removes it on unmount, keeps
 event-handler props wired, and publishes the instance through a `ref` and to
 child feature components.
 
-| Prop                 | Type                               | Notes                                            |
-| -------------------- | ---------------------------------- | ------------------------------------------------ |
-| `options`            | `ChartOptionsInput`                | Applied once; change `key` to re-create.         |
-| `instrument`         | `InstrumentInfo \| null`           | Re-applied when it changes.                      |
-| `className` / `style`| —                                  | On the container — give it a size.               |
-| `onCrosshairMove`    | `(e \| null) => void`              | Crosshair moved.                                 |
-| `onDataChange`       | `(change) => void`                 | Series data changed.                             |
-| `onSeriesChange`     | `(series) => void`                 | Series added/replaced.                           |
-| `onOrderIntent`      | `(e) => void`                      | Opts in the "+" order button.                    |
-| `onCreate`           | `(chart) => void`                  | Called once with the instance.                   |
-| `children`           | `ReactNode`                        | Feature components (see below).                  |
+| Prop                  | Type                     | Notes                                    |
+| --------------------- | ------------------------ | ---------------------------------------- |
+| `options`             | `ChartOptionsInput`      | Applied once; change `key` to re-create. |
+| `instrument`          | `InstrumentInfo \| null` | Re-applied when it changes.              |
+| `className` / `style` | —                        | On the container — give it a size.       |
+| `onCrosshairMove`     | `(e \| null) => void`    | Crosshair moved.                         |
+| `onDataChange`        | `(change) => void`       | Series data changed.                     |
+| `onSeriesChange`      | `(series) => void`       | Series added/replaced.                   |
+| `onOrderIntent`       | `(e) => void`            | Opts in the "+" order button.            |
+| `onCreate`            | `(chart) => void`        | Called once with the instance.           |
+| `children`            | `ReactNode`              | Feature components (see below).          |
 
 It also exposes the `Chart` via `ref`:
 
@@ -64,6 +64,7 @@ components that need it outside an effect.
 ## `useEventTags(options)`
 
 Import `useEventTags` from `@lightfin/react/event-tags` and call it in a child
-of `<LightfinChart>`. Pass `events` and optionally `card`, `onSelect`, and
-`onDismiss`. The hook keeps the tags attached and repaints when the events
-array changes. See the [timeline events guide](/docs/guides/timeline-events).
+of `<LightfinChart>`. Pass `getEvents` and optionally `card`, `onSelect`, and
+`onDismiss`. The chart calls `getEvents` for the visible bars. A new
+`getEvents` function asks for the current range again. See the
+[timeline events guide](/docs/guides/timeline-events).

@@ -9,21 +9,26 @@
  * host renders whatever detail popover or modal it likes — TradingView opens
  * an earnings card centered above the tag.
  *
+ * The chart asks `getEvents` for the bars on screen (plus the same span of
+ * time on each side, so a short pan stays inside the last answer) and asks
+ * again when the view leaves that window.
+ *
  * ```ts
  * import { addEventTags } from '@lightfin/core/event-tags'
  * const tags = addEventTags(chart, {
- *   events: [
- *     { time: 1700000000, symbol: 'E', title: 'Q3 earnings', body: 'EPS 1.24 vs 1.10 est.' },
- *     { time: 1701200000, symbol: 'D', symbolColor: '#26a69a', title: 'Dividend', body: '$0.24 / share' },
- *   ],
+ *   getEvents: ({ from, to, signal }) => fetchEvents(from, to, signal),
  *   onSelect: (e, pos) => openMyCard(e, pos.clientPoint),
  * })
- * tags.setEvents(next) // replace the set
+ * tags.reload() // ask again, e.g. after a calendar refresh
  * ```
  */
 import type { Chart } from '../chart/chart'
 import type { PrimitiveHandle, PrimitiveView } from '../chart/primitive'
 import type { UTCTimestamp } from '../data/types'
+import { EventLoader } from './loader'
+import type { EventsRequest } from './loader'
+
+export type { EventsRequest }
 
 /** A scheduled event anchored to a time, shown as a tag at the bottom of the pane. */
 export interface ChartEvent {
@@ -50,7 +55,14 @@ export interface EventTagPosition {
 }
 
 export interface EventTagsOptions {
-  events: readonly ChartEvent[]
+  /**
+   * Fetch events for a time range covering the bars on screen. Called when
+   * that range isn't already loaded. May be sync or async. Events outside
+   * `[from, to]` are ignored. Return `[]` when the range has none.
+   */
+  getEvents(
+    request: EventsRequest,
+  ): Promise<readonly ChartEvent[]> | readonly ChartEvent[]
   /** A tag was clicked or tapped; render the host's detail popover here. */
   onSelect?: (event: ChartEvent, pos: EventTagPosition) => void
   /**
@@ -63,8 +75,11 @@ export interface EventTagsOptions {
 }
 
 export interface EventTags {
-  /** Replace the whole set of events; the tags repaint. */
-  setEvents(events: readonly ChartEvent[]): void
+  /**
+   * Drop the loaded range and ask again, e.g. after a calendar refresh.
+   * The tags stay up until the new result arrives.
+   */
+  reload(): void
   remove(): void
 }
 
@@ -93,8 +108,9 @@ interface TagRect {
 }
 
 /**
- * Attach event tags to the main pane. Returns a handle to swap the events out
- * or remove the tags entirely.
+ * Attach event tags to the main pane. The chart calls `getEvents` for the
+ * visible bars and again when that window no longer covers the view.
+ * `reload()` asks again; `remove()` detaches the tags.
  */
 export function addEventTags(
   chart: Chart,
@@ -103,7 +119,7 @@ export function addEventTags(
   const { theme } = chart.getOptions()
   const font = `bold ${theme.fontSize}px ${theme.fontFamily}`
   const { card, onDismiss: dismiss } = options
-  let events = [...options.events].sort((a, b) => a.time - b.time)
+  let events: ChartEvent[] = []
   let selectedIndex = -1
   // Set on pointerDown over a tag; cleared on release. Tracks whether the
   // pointer wandered far enough to be a drag rather than a click.
@@ -245,21 +261,43 @@ export function addEventTags(
     document.addEventListener('keydown', onKeyDown, true)
   }
 
+  const loader = new EventLoader<ChartEvent>(options.getEvents, next => {
+    const selected = events[selectedIndex]
+    events = next
+    selectedIndex = selected ? next.findIndex(e => sameEvent(e, selected)) : -1
+    press = null
+    // The open card was for an event this answer no longer contains.
+    if (selected && selectedIndex < 0 && card && !card.hidden) {
+      card.hidden = true
+      dismiss?.()
+    }
+    handle.redraw()
+  })
+  const offRange = chart.on('visibleRangeChange', range =>
+    loader.setVisible(range),
+  )
+  loader.setVisible(chart.visibleTimeRange())
+
   return {
-    setEvents(next) {
-      const selected = events[selectedIndex]
-      events = [...next].sort((a, b) => a.time - b.time)
-      selectedIndex = selected ? events.indexOf(selected) : -1
-      press = null
-      handle.redraw()
-    },
+    reload: () => loader.reload(),
     remove() {
+      offRange()
+      loader.dispose()
       cardObserver?.disconnect()
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('keydown', onKeyDown, true)
       handle.detach()
     },
   }
+}
+
+function sameEvent(a: ChartEvent, b: ChartEvent): boolean {
+  return (
+    a.time === b.time &&
+    a.symbol === b.symbol &&
+    a.title === b.title &&
+    a.body === b.body
+  )
 }
 
 /** The tag's top-center anchor, in both chart-relative and client coordinates. */

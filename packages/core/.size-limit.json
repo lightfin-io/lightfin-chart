@@ -32,7 +32,7 @@
     "name": "event tags",
     "path": "dist/event-tags.js",
     "import": "{ addEventTags }",
-    "limit": "1.7 kB"
+    "limit": "2.4 kB"
   },
   {
     "name": "one indicator (SMA)",

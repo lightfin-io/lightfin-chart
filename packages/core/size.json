@@ -2,7 +2,7 @@
   {
     "name": "core (createChart)",
     "passed": true,
-    "size": 17574,
+    "size": 17656,
     "sizeLimit": 19200
   },
   {
@@ -32,8 +32,8 @@
   {
     "name": "event tags",
     "passed": true,
-    "size": 1495,
-    "sizeLimit": 1700
+    "size": 2114,
+    "sizeLimit": 2400
   },
   {
     "name": "one indicator (SMA)",
@@ -50,7 +50,7 @@
   {
     "name": "everything (core + chrome + annotations + price lines + indicators)",
     "passed": true,
-    "size": 74395,
+    "size": 75060,
     "sizeLimit": 81900
   }
 ]

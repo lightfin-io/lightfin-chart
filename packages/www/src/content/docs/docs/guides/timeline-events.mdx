@@ -90,28 +90,6 @@ import type { Bar } from '@lightfin/core'
 import { addEventTags } from '@lightfin/core/event-tags'
 import type { ChartEvent } from '@lightfin/core/event-tags'
 
-const events: ChartEvent[] = [
-  {
-    time: 1704146400,
-    symbol: 'E',
-    title: 'Q3 earnings',
-    body: 'EPS 1.24 vs 1.10 est.',
-  },
-  {
-    time: 1704211200,
-    symbol: 'D',
-    symbolColor: '#26a69a',
-    title: 'Dividend',
-    body: '$0.24 / share · ex-date',
-  },
-  {
-    time: 1704268800,
-    symbol: 'E',
-    title: 'Guidance update',
-    body: 'Raised FY outlook',
-  },
-]
-
 export function mountEventChart(bars: readonly Bar[]) {
   const chart = createChart(document.querySelector<HTMLElement>('#chart')!, {
     volumeVisible: true,
@@ -123,7 +101,10 @@ export function mountEventChart(bars: readonly Bar[]) {
   const body = document.querySelector<HTMLElement>('#event-body')!
 
   const tags = addEventTags(chart, {
-    events,
+    getEvents: async ({ from, to, signal }) => {
+      const page = await fetch(`/events?from=${from}&to=${to}`, { signal })
+      return (await page.json()) as ChartEvent[]
+    },
     card,
     onSelect: (event, pos) => {
       title.textContent = event.title ?? 'Event'
@@ -143,16 +124,45 @@ export function mountEventChart(bars: readonly Bar[]) {
 }
 ```
 
-`setEvents(next)` replaces the whole set, for example when a calendar refresh
-arrives. Call the cleanup above when your app removes the chart.
+The chart calls `getEvents` with the bars on screen, extended by the same span
+of time on each side, so a short pan stays inside the last answer. It asks
+again when the view leaves that window, and aborts the request it was waiting
+on. `from` and `to` are Unix seconds UTC. One request runs at a time. Pass
+`signal` to `fetch`: a view that leaves the window, `reload()`, and `remove()`
+all abort it, and a result that arrives anyway is dropped. A failure backs off
+before the next try.
+
+`reload()` asks for the current range again, for example after a calendar
+refresh. The tags stay up until that result arrives. A local list works the
+same way — return the entries inside the window:
+
+```ts
+const calendar: ChartEvent[] = [
+  {
+    time: 1704146400,
+    symbol: 'E',
+    title: 'Q3 earnings',
+    body: 'EPS 1.24 vs 1.10 est.',
+  },
+]
+
+const tags = addEventTags(chart, {
+  getEvents: ({ from, to }) =>
+    calendar.filter(event => event.time >= from && event.time <= to),
+})
+```
+
+Call the cleanup above when your app removes the chart.
 
 ## React
 
 Call `useEventTags` from `@lightfin/react/event-tags` in a child of
-`<LightfinChart>`. Start with an empty array if the events load later. Pass a
-new array when they arrive to repaint the tags while preserving the viewport.
-A callback ref passes the card element to the hook. The example positions it
-with `point` and clears its selection through `onDismiss`.
+`<LightfinChart>`. `getEvents` receives the time range the chart wants. Wrap
+it in `useCallback` with the calendar as a dependency: a new function asks
+for the current range again, which is how a refresh shows up, while the
+viewport stays put. A callback ref passes the card element to the hook. The
+example positions it with `point` and clears its selection through
+`onDismiss`.
 
 <EventTagsDemo client:only="react" />
 

@@ -17,25 +17,11 @@ TypeScript and React, with a live demo.
 import { addEventTags } from '@lightfin/core/event-tags'
 
 const tags = addEventTags(chart, {
-  events: [
-    {
-      time: 1700000000,
-      symbol: 'E',
-      title: 'Q3 earnings',
-      body: 'EPS 1.24 vs 1.10 est.',
-    },
-    {
-      time: 1701200000,
-      symbol: 'D',
-      symbolColor: '#26a69a',
-      title: 'Dividend',
-      body: '$0.24 / share',
-    },
-  ],
+  getEvents: ({ from, to, signal }) => fetchEvents(from, to, signal),
   onSelect: (event, pos) => openCard(event, pos.clientPoint),
 })
 
-tags.setEvents(next) // replace the whole set; the tags repaint
+tags.reload() // ask for the current range again
 tags.remove()
 ```
 
@@ -45,21 +31,36 @@ The guide stays visible while the associated `card` is open.
 
 ## `ChartEvent`
 
-| Field         | Type           | Notes                                                  |
-| ------------- | -------------- | ------------------------------------------------------ |
-| `time`        | `UTCTimestamp` | Unix seconds UTC, matched to the nearest bar. Required. |
-| `symbol`      | `string`       | Bold white text in the tag. Defaults to a bullet.      |
+| Field         | Type           | Notes                                                    |
+| ------------- | -------------- | -------------------------------------------------------- |
+| `time`        | `UTCTimestamp` | Unix seconds UTC, matched to the nearest bar. Required.  |
+| `symbol`      | `string`       | Bold white text in the tag. Defaults to a bullet.        |
 | `symbolColor` | `string`       | Tag fill and hover guide color. Defaults to `lineColor`. |
-| `title`       | `string`       | Heading for your popover.                              |
-| `body`        | `string`       | Body text for your popover.                            |
-| `data`        | `unknown`      | Any payload, handed back untouched on select.          |
+| `title`       | `string`       | Heading for your popover.                                |
+| `body`        | `string`       | Body text for your popover.                              |
+| `data`        | `unknown`      | Any payload, handed back untouched on select.            |
+
+## `EventsRequest`
+
+`getEvents` is called with the bars on screen, extended by the same span of
+time on each side. A view that stays inside that window does not ask again.
+
+| Field    | Type           | Notes                                                                                         |
+| -------- | -------------- | --------------------------------------------------------------------------------------------- |
+| `from`   | `UTCTimestamp` | Unix seconds UTC. Return events at or after this time.                                        |
+| `to`     | `UTCTimestamp` | Unix seconds UTC. Return events at or before this time.                                       |
+| `signal` | `AbortSignal`  | Aborted when the view leaves this window, or by `reload()` or `remove()`. Pass it to `fetch`. |
+
+Return a `ChartEvent[]`, synchronously or as a promise. Events outside
+`[from, to]` are ignored. `[]` means the window has no events. One request
+runs at a time; a failure backs off before the next try.
 
 ## `EventTagsOptions` & handle
 
-`addEventTags(chart, { events, onSelect?, card?, onDismiss? })` returns an `EventTags` handle:
+`addEventTags(chart, { getEvents, onSelect?, card?, onDismiss? })` returns an `EventTags` handle:
 
-- `setEvents(events)` — replace the whole set; the tags repaint.
-- `remove()` — remove the tags and the card's dismiss listeners.
+- `reload()` — drop the loaded window and ask for the current range again. The tags stay up until the result arrives.
+- `remove()` — remove the tags, abort an in-flight request, and drop the card's dismiss listeners.
 
 `card` is the detail element. While it is showing, an outside click or Escape sets `hidden`. `onDismiss` runs at the same time, which is how a React card clears its state.
 
@@ -73,7 +74,7 @@ The walkthrough with a live demo is [Events on the timeline](/docs/guides/timeli
 
 ```ts
 addEventTags(chart, {
-  events,
+  getEvents,
   card,
   onSelect: (event, pos) => {
     card.style.left = `${pos.point.x}px`

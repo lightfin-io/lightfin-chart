@@ -1,8 +1,12 @@
 import type { Bar, ChartOptionsInput } from '@lightfin/core'
-import type { ChartEvent, EventTagPosition } from '@lightfin/core/event-tags'
+import type {
+  ChartEvent,
+  EventTagPosition,
+  EventsRequest,
+} from '@lightfin/core/event-tags'
 import { LightfinChart, useChartEffect } from '@lightfin/react'
 import { useEventTags } from '@lightfin/react/event-tags'
-import { useId, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 
 interface Selection {
   event: ChartEvent
@@ -29,7 +33,12 @@ function Series({
     [bars],
   )
 
-  useEventTags({ events, card, onSelect, onDismiss })
+  const getEvents = useCallback(
+    ({ from, to }: EventsRequest) =>
+      events.filter(event => event.time >= from && event.time <= to),
+    [events],
+  )
+  useEventTags({ getEvents, card, onSelect, onDismiss })
   return null
 }
 

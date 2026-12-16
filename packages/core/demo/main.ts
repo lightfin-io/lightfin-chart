@@ -139,14 +139,47 @@ document.addEventListener('pointerdown', e => {
 
 // Event tags: E/D markers along the bottom of the price pane. The
 // library draws the tags and reports a click; the detail card is ours, the way
-// TradingView opens an earnings card above the tag. Real hosts feed these from
-// an earnings/dividends calendar; here we scatter a few across the first screen.
+// TradingView opens an earnings card above the tag. Real hosts answer
+// getEvents from a calendar. Here the first request scatters a few across
+// the screen, and later requests return the ones in the asked window.
 const eventPopup = document.createElement('div')
 eventPopup.className = 'event-popup'
 eventPopup.hidden = true
 document.body.append(eventPopup)
-const tags = addEventTags(chart, {
-  events: [],
+let seeded: ChartEvent[] | null = null
+addEventTags(chart, {
+  getEvents: ({ from, to }) => {
+    if (!seeded) {
+      const range = chart.visibleTimeRange()
+      if (!range) return []
+      const at = (frac: number) =>
+        (range.from +
+          Math.round((range.to - range.from) * frac)) as typeof range.from
+      seeded = [
+        {
+          time: at(0.3),
+          symbol: 'E',
+          title: 'Q3 earnings',
+          body: 'EPS 1.24 vs 1.10 est. · Revenue 8.6B',
+        },
+        {
+          time: at(0.55),
+          symbol: 'D',
+          symbolColor: chart.getOptions().theme.upColor,
+          title: 'Dividend',
+          body: '$0.24 / share · ex-date',
+        },
+        {
+          time: at(0.8),
+          symbol: 'E',
+          title: 'Guidance update',
+          body: 'Raised FY outlook',
+        },
+      ]
+      ;(window as unknown as Record<string, unknown>).chartEvents = seeded
+    }
+    return seeded.filter(event => event.time >= from && event.time <= to)
+  },
   card: eventPopup,
   onSelect: (event, pos) => {
     eventPopup.innerHTML = ''
@@ -160,45 +193,6 @@ const tags = addEventTags(chart, {
     eventPopup.hidden = false
   },
 })
-// Seed the tags once there's data to anchor them to, then leave them put.
-// The initial load may land during this module's top-level awaits above, so
-// seed immediately if it already has, otherwise on the first data change.
-let seeded = false
-const seedEvents = () => {
-  if (seeded) return
-  const range = chart.visibleTimeRange()
-  if (!range) return
-  seeded = true
-  off()
-  const at = (frac: number) =>
-    (range.from +
-      Math.round((range.to - range.from) * frac)) as typeof range.from
-  const events: ChartEvent[] = [
-    {
-      time: at(0.3),
-      symbol: 'E',
-      title: 'Q3 earnings',
-      body: 'EPS 1.24 vs 1.10 est. · Revenue 8.6B',
-    },
-    {
-      time: at(0.55),
-      symbol: 'D',
-      symbolColor: chart.getOptions().theme.upColor,
-      title: 'Dividend',
-      body: '$0.24 / share · ex-date',
-    },
-    {
-      time: at(0.8),
-      symbol: 'E',
-      title: 'Guidance update',
-      body: 'Raised FY outlook',
-    },
-  ]
-  ;(window as unknown as Record<string, unknown>).chartEvents = events
-  tags.setEvents(events)
-}
-const off = chart.on('dataChange', seedEvents)
-seedEvents()
 
 // AI annotations: a model reads the bars on screen and answers
 // with the `annotate_chart` tool; its drawings form the 'ai' group, which

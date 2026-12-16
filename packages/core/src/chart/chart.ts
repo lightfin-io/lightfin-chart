@@ -102,6 +102,11 @@ export interface ChartEventMap {
   indicatorsChange: void
   /** The chart resized or its panes changed, so {@link Chart.paneLayout} moved. */
   layoutChange: void
+  /**
+   * The bars on screen changed — pan, zoom, data, or resize. Null when none
+   * are. The payload matches {@link Chart.visibleTimeRange}.
+   */
+  visibleRangeChange: { from: UTCTimestamp; to: UTCTimestamp } | null
   instrumentChange: InstrumentInfo | null
 }
 
@@ -224,6 +229,12 @@ export class Chart {
   // along. On by default; turns off when the user pans
   // away from the right edge and back on when they return to it.
   private following = true
+  // Last range emitted on `visibleRangeChange`, so a pan that stays on the
+  // same bars does not refire.
+  private emittedVisibleRange: {
+    from: UTCTimestamp
+    to: UTCTimestamp
+  } | null = null
 
   // Loads the attached DataSource: initial page, history, live bars.
   private feed: DataFeed | null = null
@@ -627,6 +638,7 @@ export class Chart {
       this.invalidateViewport()
     }
     this.events.emit('dataChange', change)
+    this.notifyVisibleRange()
   }
 
   /**
@@ -688,6 +700,20 @@ export class Chart {
       from: times[series.store.physical(from)]!,
       to: times[series.store.physical(to)]!,
     }
+  }
+
+  /** Emit `visibleRangeChange` when the on-screen bar times change. */
+  private notifyVisibleRange(): void {
+    const next = this.visibleTimeRange()
+    const prev = this.emittedVisibleRange
+    if (
+      prev === next ||
+      (prev && next && prev.from === next.from && prev.to === next.to)
+    ) {
+      return
+    }
+    this.emittedVisibleRange = next
+    this.events.emit('visibleRangeChange', next)
   }
 
   /**
@@ -1161,6 +1187,7 @@ export class Chart {
     }
     // A wheel zoom or programmatic scroll moves bars under a still pointer.
     if (this.crosshairPoint) this.emitCrosshair(true)
+    this.notifyVisibleRange()
   }
 
   /** The pointer took over the crosshair (or left), from the keyboard. */
@@ -1363,6 +1390,7 @@ export class Chart {
       this.clampScroll()
       this.scheduler.invalidate('background', 'series', 'overlay', 'axes')
       this.events.emit('layoutChange', undefined)
+      this.notifyVisibleRange()
     }
   }
 

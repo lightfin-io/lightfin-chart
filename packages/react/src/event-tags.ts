@@ -6,28 +6,36 @@ import { useChartEffect } from './hooks'
 
 export interface UseEventTagsOptions extends Pick<
   EventTagsOptions,
-  'events' | 'onSelect' | 'onDismiss'
+  'getEvents' | 'onSelect' | 'onDismiss'
 > {
   /** The host's detail card. Use a callback ref to pass its DOM element. */
   card?: HTMLElement | null
 }
 
-/** Attach tags to the nearest chart and update them as the events prop changes. */
+/**
+ * Attach tags to the nearest chart. The chart calls `getEvents` for the
+ * visible bars. A new `getEvents` function asks for the current range again
+ * (wrap it in `useCallback` with the calendar as a dependency).
+ */
 export function useEventTags({
-  events,
+  getEvents,
   card,
   onSelect,
   onDismiss,
 }: UseEventTagsOptions): void {
   const handleRef = useRef<EventTags | null>(null)
-  const callbacks = useRef({ onSelect, onDismiss })
-  callbacks.current = { onSelect, onDismiss }
+  const callbacks = useRef({ getEvents, onSelect, onDismiss })
+  callbacks.current = { getEvents, onSelect, onDismiss }
   const hasDismissHandler = onDismiss !== undefined
+  // Attaching already requests the current range. Skip the reload effect
+  // that runs in that same commit so the first paint doesn't ask twice.
+  const skipReload = useRef(true)
 
   useChartEffect(
     chart => {
+      skipReload.current = true
       const handle = addEventTags(chart, {
-        events: [],
+        getEvents: request => callbacks.current.getEvents(request),
         card: card ?? undefined,
         onSelect: (event, position) =>
           callbacks.current.onSelect?.(event, position),
@@ -44,8 +52,11 @@ export function useEventTags({
     [card, hasDismissHandler],
   )
 
-  useChartEffect(
-    () => handleRef.current?.setEvents(events),
-    [events, card, hasDismissHandler],
-  )
+  useChartEffect(() => {
+    if (skipReload.current) {
+      skipReload.current = false
+      return
+    }
+    handleRef.current?.reload()
+  }, [getEvents, card, hasDismissHandler])
 }
