@@ -30,7 +30,7 @@ const chromeThemeKeys = [
   'fontFamily',
   'strongTextColor',
   'buttonHoverBg',
-  'hudHoverBg',
+  'surfaceBg',
   'panelBg',
   'panelTextColor',
   'panelMutedTextColor',

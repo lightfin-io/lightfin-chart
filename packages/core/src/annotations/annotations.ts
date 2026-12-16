@@ -120,6 +120,9 @@ export class Annotations {
   private items: Annotation[] = []
   private selectedId: string | null = null
   private activeTool: AnnotationType | null = null
+  // Set when a press is claimed, so the chart's pane double-click doesn't
+  // also fire. Cleared after the click (and dblclick) events of that press.
+  private tookPress = false
   private preset: ToolPreset | undefined
   private sticky = false
   private allLocked = false
@@ -148,7 +151,7 @@ export class Annotations {
     this.ownsTabIndex = !root.hasAttribute('tabindex')
     if (this.ownsTabIndex) root.tabIndex = -1
     root.addEventListener('keydown', this.onKeyDown)
-    root.addEventListener('dblclick', this.onDblClick)
+    root.addEventListener('dblclick', this.onDblClick, true)
     this.handle = chart.attachPrimitive({
       draw: (ctx, view) => this.draw(ctx, view),
       drawOverlay: (ctx, view) => this.drawOverlay(ctx, view),
@@ -473,7 +476,7 @@ export class Annotations {
     this.handle.detach()
     const root = this.chart.element
     root.removeEventListener('keydown', this.onKeyDown)
-    root.removeEventListener('dblclick', this.onDblClick)
+    root.removeEventListener('dblclick', this.onDblClick, true)
     if (this.ownsTabIndex) root.removeAttribute('tabindex')
     this.events.clear()
   }
@@ -826,6 +829,7 @@ export class Annotations {
 
   /** Take the press: focus the chart for keys, and keep the browser from selecting text. */
   private claim(e: ChartPointerEvent): true {
+    this.tookPress = true
     e.source.preventDefault()
     this.chart.element.focus({ preventScroll: true })
     return true
@@ -833,6 +837,7 @@ export class Annotations {
 
   /** Take the press but leave focus in the text editor it just opened. */
   private claimForEditor(e: ChartPointerEvent): true {
+    this.tookPress = true
     e.source.preventDefault()
     return true
   }
@@ -924,6 +929,9 @@ export class Annotations {
   }
 
   private pointerUp(e: ChartPointerEvent): void {
+    queueMicrotask(() => {
+      this.tookPress = false
+    })
     if (this.clearRuler()) return
     const draft = this.draft
     if (draft) {
@@ -1131,6 +1139,9 @@ export class Annotations {
       y: e.clientY - box.top,
     })
     if (hit && TOOLS[hit.ann.type].editsText) this.openEditor(hit.ann, false)
+    // A drawing press, an armed tool, or a hit belongs to the drawing, not to
+    // maximizing the pane.
+    if (this.tookPress || this.draft || this.activeTool || hit) e.stopPropagation()
   }
 
   /**

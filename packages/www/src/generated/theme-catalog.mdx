@@ -20,7 +20,7 @@
 | `indicatorPalette` | `string[]` | `#2962ff` `#ff6d00` `#7e57c2` `#26a69a` `#ec407a` `#9ccc65` | Default colors assigned to indicator plots in the order they're added, cycled when more indicators are added than colors in the list. Only applies to a plot whose indicator didn't receive an explicit color in its options — an explicit `color`/`macdColor`/etc. always wins. |
 | `strongTextColor` | `string` | `#d1d4dc` | Emphasized text on toolbar buttons, the HUD title, and the jump-to-latest button. |
 | `buttonHoverBg` | `string` | `rgba(157, 178, 189, 0.16)` | Fill for a hovered toolbar button, and for the open chart-type button. |
-| `hudHoverBg` | `string` | `rgba(19, 23, 34, 0.7)` | Fill for a hovered or focused HUD row, and for the HUD action buttons. |
+| `surfaceBg` | `string` | `#0a0c12` | Fill for UI drawn over the plot: event-tag badges, hovered indicator rows, and the pane buttons. Near-black on a dark chart and a light fill on a light chart, so it stays readable over candles and volume. |
 | `panelBg` | `string` | `#222631` | Fill for menus, dialogs, and the floating drawing toolbar. |
 | `panelTextColor` | `string` | `#d1d4dc` | Primary text on menus, dialogs, and the drawing toolbar. |
 | `panelMutedTextColor` | `string` | `#9db2bd` | Labels, placeholders, and section titles on menus, dialogs, and the drawing toolbar. |
@@ -29,7 +29,6 @@
 | `panelInputBg` | `string` | `#131722` | Input fill on menus and dialogs. |
 | `scrollbarThumbColor` | `string` | `#676a72` | Scrollbar thumb. Menus and dialogs inherit it from the host. |
 | `scrollbarTrackColor` | `string` | `#2e323c` | Scrollbar track. |
-| `eventTagBg` | `string` | `#0a0c12` | Fill inside event-tag badges. The stroke and the symbol use the event's accent color. Use a near-black on a dark chart, and a light fill on a light chart, so the letter stays readable over the volume bars. |
 | `colorScheme` | `'dark' \| 'light'` | `dark` | `dark` or `light`. Sets `color-scheme` for native controls such as range sliders and checkboxes. |
 
-29 theme properties. Defaults are from `DEFAULT_THEME`; pass any subset as `theme` and the rest fall back to it.
+28 theme properties. Defaults are from `DEFAULT_THEME`; pass any subset as `theme` and the rest fall back to it.

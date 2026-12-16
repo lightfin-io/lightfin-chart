@@ -77,6 +77,14 @@ neighbour above or below. Leave the handle out to move the price pane. The
 chrome pane toolbars call these; the price pane starts on top and can sit
 between indicator panes. `paneLayout().main` follows it.
 
+`togglePaneMaximized(handle?)` expands that pane to fill the plot and hides
+the others; call it again to restore the previous layout.
+`togglePaneCollapsed(handle?)` shrinks a pane to its title bar. Leave the
+handle out for the price pane. Double-click a pane to maximize it, and
+Ctrl+double-click (⌘+double-click on macOS) to collapse it. Both do nothing
+when the chart has no indicator panes, and collapse does nothing if every
+pane would be collapsed. Chrome's pane buttons call these.
+
 ### Instrument & coordinates
 
 | Method                                          | Notes                                                                                   |
@@ -88,6 +96,8 @@ between indicator panes. `paneLayout().main` follows it.
 | `formatPrice(price)`                            | Format using the instrument's precision.                                                |
 | `paneLayout()` / `plotRect()`                   | Current pane rectangles (for overlays). The price pane can sit between indicator panes. |
 | `movePaneUp(handle?)` / `movePaneDown(handle?)` | Swap a pane with the neighbour above or below. Omit the handle to move the price pane.  |
+| `togglePaneMaximized(handle?)`                  | Fill the plot with one pane, or restore it. Double-click. Omit the handle for the price pane. |
+| `togglePaneCollapsed(handle?)`                  | Shrink a pane to its title, or restore it. Ctrl/⌘+double-click.                                |
 
 ### Viewport
 

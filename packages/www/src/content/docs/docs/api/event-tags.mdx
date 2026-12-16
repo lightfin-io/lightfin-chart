@@ -28,8 +28,8 @@ tags.remove()
 Tags that would overlap stack upward into rows. Hovering a tag replaces the
 vertical crosshair with a dotted guide in the tag's color. The badge itself
 does not change on hover. While its card is open, that tag inverts: accent
-fill, an `eventTagBg` stroke, and a white symbol. The accent stroke sits one
-pixel inside the badge, so the outer edge stays `eventTagBg`.
+fill, a `surfaceBg` stroke, and a white symbol. The accent stroke sits one
+pixel inside the badge, so the outer edge stays `surfaceBg`.
 The guide stays visible while the associated `card` is open.
 
 ## `ChartEvent`
@@ -38,7 +38,7 @@ The guide stays visible while the associated `card` is open.
 | ------------- | --------------- | ------------------------------------------------------------------------------ |
 | `time`        | `UTCTimestamp`  | Unix seconds UTC, matched to the nearest bar. Required.                        |
 | `symbol`      | `string`        | Bold text in the accent color, or white while selected. Defaults to a bullet.  |
-| `symbolColor` | `string`        | Accent for the stroke, symbol, and hover guide. Defaults to `lineColor`. Fill is `eventTagBg` until the tag is selected. |
+| `symbolColor` | `string`        | Accent for the stroke, symbol, and hover guide. Defaults to `lineColor`. Fill is `surfaceBg` until the tag is selected. |
 | `shape`       | `EventTagShape` | `house`, `circle`, or `rectangle`. Defaults to the `shape` option, then `house`. |
 | `title`       | `string`        | Heading for your popover.                                                       |
 | `body`        | `string`        | Body text for your popover.                                                     |

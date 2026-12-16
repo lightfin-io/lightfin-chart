@@ -49,7 +49,7 @@ createChart(container, {
     crosshairColor: '#9598a1',
     strongTextColor: '#131722',
     buttonHoverBg: 'rgba(80, 84, 94, 0.16)',
-    hudHoverBg: 'rgba(255, 255, 255, 0.7)',
+    surfaceBg: '#f0f3fa',
     panelBg: '#ebebeb',
     panelTextColor: '#131722',
     panelMutedTextColor: '#50545e',
@@ -58,7 +58,6 @@ createChart(container, {
     panelInputBg: '#ffffff',
     scrollbarThumbColor: '#8f8f8f',
     scrollbarTrackColor: '#dedede',
-    eventTagBg: '#ffffff',
     colorScheme: 'light',
   },
 })
@@ -69,11 +68,12 @@ createChart(container, {
 The [chrome](/docs/api/chrome) copies the theme values it uses to CSS custom
 properties on the host element. Each name is `--lf-` followed by the exact
 theme property name, including its capitalization. For example, `lineColor`
-becomes `--lf-lineColor`, and `hudHoverBg` becomes `--lf-hudHoverBg`.
+becomes `--lf-lineColor`, and `surfaceBg` becomes `--lf-surfaceBg`.
 
 On the chrome, a `Bg` name is a fill, a `TextColor` name is text, and a
-`BorderColor` name is a border or divider. `strongTextColor`, `buttonHoverBg`,
-and `hudHoverBg` paint the toolbars and the HUD. Menus, dialogs, and the
+`BorderColor` name is a border or divider. `strongTextColor` and
+`buttonHoverBg` paint the toolbars. `surfaceBg` paints event-tag badges and
+the HUD's hovered rows and pane buttons. Menus, dialogs, and the
 drawing toolbar are panels, with `panelBg`, `panelTextColor`,
 `panelMutedTextColor`, `panelBorderColor`, `panelHoverBg`, and
 `panelInputBg`. Scrollbars use `scrollbarThumbColor` for the thumb and

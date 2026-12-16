@@ -209,6 +209,11 @@ export class Chart {
   // Where the price pane sits in the stack. 0 is the top; indicator panes
   // keep their own order in the gaps around it.
   private mainPaneIndex = 0
+  // One pane filling the plot, or null when every pane is in the stack.
+  // `'main'` is the price pane.
+  private maximizedPane: IndicatorHandle | 'main' | null = null
+  private mainCollapsed = false
+  private readonly collapsedPanes = new WeakSet<IndicatorHandle>()
   private hoverCursor = ''
   private cursor = ''
 
@@ -274,6 +279,7 @@ export class Chart {
     this.refreshLabel()
     root.tabIndex = 0
     root.addEventListener('keydown', this.onKeyDown)
+    root.addEventListener('dblclick', this.onDblClick)
     root.addEventListener('focus', this.onFocus)
     root.addEventListener('blur', this.onBlur)
 
@@ -585,8 +591,9 @@ export class Chart {
         this.onIndicatorsChanged(false)
       },
       remove: () => {
-        if (!this.handleOf.delete(inst)) return
-        if (!inst.overlay) this.forgetPane(inst)
+        const handle = this.handleOf.get(inst)
+        if (!handle || !this.handleOf.delete(inst)) return
+        if (!inst.overlay) this.forgetPane(inst, handle)
         this.indicatorCtl.remove(inst)
         this.onIndicatorsChanged(!inst.overlay)
       },
@@ -846,6 +853,59 @@ export class Chart {
     this.movePane(indicator, 1)
   }
 
+  /**
+   * Expand a pane to fill the plot, hiding the others, or restore the previous
+   * layout when that pane is already maximized. Omit the handle for the price
+   * pane. Does nothing when the chart has no indicator panes. Double-click a
+   * pane to toggle it.
+   */
+  togglePaneMaximized(indicator?: IndicatorHandle): void {
+    const key = this.paneKey(indicator)
+    if (key === undefined || this.indicatorCtl.paneInstances().length === 0) {
+      return
+    }
+    this.endPaneDrag()
+    if (this.maximizedPane === key) this.maximizedPane = null
+    else {
+      this.maximizedPane = key
+      this.setCollapsed(key, false)
+    }
+    this.invalidateViewport()
+    this.events.emit('layoutChange', undefined)
+  }
+
+  /**
+   * Shrink a pane to its title bar, or restore its height. Omit the handle for
+   * the price pane. Does nothing when the chart has no indicator panes, or
+   * when collapsing it would leave every pane collapsed. Ctrl+double-click or
+   * ⌘+double-click toggles it.
+   */
+  togglePaneCollapsed(indicator?: IndicatorHandle): void {
+    const key = this.paneKey(indicator)
+    if (key === undefined || this.indicatorCtl.paneInstances().length === 0) {
+      return
+    }
+    const collapsed = this.isCollapsed(key)
+    if (!collapsed && !this.canCollapse(key)) return
+    this.endPaneDrag()
+    if (this.maximizedPane === key) this.maximizedPane = null
+    this.setCollapsed(key, !collapsed)
+    this.invalidateViewport()
+    this.events.emit('layoutChange', undefined)
+  }
+
+  /** Whether that pane (the price pane, when omitted) fills the plot. */
+  isPaneMaximized(indicator?: IndicatorHandle): boolean {
+    const key = this.paneKey(indicator)
+    return key !== undefined && this.maximizedPane === key
+  }
+
+  /** Whether that pane (the price pane, when omitted) is shrunk to its title. */
+  isPaneCollapsed(indicator?: IndicatorHandle): boolean {
+    const key = this.paneKey(indicator)
+    return key !== undefined && this.isCollapsed(key)
+  }
+
   private movePane(
     indicator: IndicatorHandle | undefined,
     direction: -1 | 1,
@@ -880,12 +940,65 @@ export class Chart {
   }
 
   /** Drop a pane indicator from the stack, keeping the price pane's place. */
-  private forgetPane(inst: IndicatorInstance): void {
+  private forgetPane(inst: IndicatorInstance, handle: IndicatorHandle): void {
     const panes = this.indicatorCtl.paneInstances()
     const index = panes.indexOf(inst)
     if (index === -1) return
     if (index < this.mainPaneIndex) this.mainPaneIndex--
-    if (panes.length === 1) this.mainPaneIndex = 0
+    this.collapsedPanes.delete(handle)
+    this.paneRatios.delete(handle)
+    if (this.maximizedPane === handle) this.maximizedPane = null
+    if (panes.length === 1) {
+      this.mainPaneIndex = 0
+      this.maximizedPane = null
+      this.mainCollapsed = false
+    }
+  }
+
+  /** `'main'` for the price pane, the handle for a pane indicator, or undefined. */
+  private paneKey(
+    indicator?: IndicatorHandle,
+  ): IndicatorHandle | 'main' | undefined {
+    if (!indicator) return 'main'
+    return this.indicatorCtl
+      .paneInstances()
+      .some(inst => this.handleOf.get(inst) === indicator)
+      ? indicator
+      : undefined
+  }
+
+  private isCollapsed(key: IndicatorHandle | 'main'): boolean {
+    return key === 'main' ? this.mainCollapsed : this.collapsedPanes.has(key)
+  }
+
+  private setCollapsed(key: IndicatorHandle | 'main', collapsed: boolean): void {
+    if (key === 'main') this.mainCollapsed = collapsed
+    else if (collapsed) this.collapsedPanes.add(key)
+    else this.collapsedPanes.delete(key)
+  }
+
+  /** True when at least one other pane would stay open. */
+  private canCollapse(key: IndicatorHandle | 'main'): boolean {
+    if (key !== 'main' && !this.mainCollapsed) return true
+    return this.indicatorCtl.paneInstances().some(inst => {
+      const handle = this.handleOf.get(inst)
+      return !!handle && handle !== key && !this.collapsedPanes.has(handle)
+    })
+  }
+
+  private uncollapseSlot(slot: StackSlot): void {
+    if (!slot.instance) this.mainCollapsed = false
+    else {
+      const handle = this.handleOf.get(slot.instance)
+      if (handle) this.collapsedPanes.delete(handle)
+    }
+  }
+
+  /** Dragged height, or the default share of the plot. */
+  private indicatorRatio(inst: IndicatorInstance, count: number): number {
+    const handle = this.handleOf.get(inst)
+    const auto = Math.min(INDICATOR_PANE_RATIO, MAX_PANES_FRACTION / count)
+    return (handle && this.paneRatios.get(handle)) ?? auto
   }
 
   /**
@@ -913,8 +1026,9 @@ export class Chart {
    * Indicator sub-panes, top to bottom. Each takes the height its divider was
    * dragged to, or a default share; if they add up to more than
    * {@link MAX_RESIZED_PANES_FRACTION} (e.g. a pane was added after resizing),
-   * all shrink proportionally. The price pane keeps whatever height is left
-   * and can sit anywhere in the stack.
+   * all shrink proportionally. A collapsed pane keeps
+   * {@link MIN_PANE_HEIGHT}, and a maximized pane takes the whole plot. The
+   * price pane keeps whatever height is left and can sit anywhere in the stack.
    */
   private paneSlots(): { instance: IndicatorInstance; rect: PlotRect }[] {
     const slots: { instance: IndicatorInstance; rect: PlotRect }[] = []
@@ -932,31 +1046,87 @@ export class Chart {
     const n = insts.length
     if (n === 0) return [{ instance: null, rect: full }]
     const mainAt = clamp(this.mainPaneIndex, 0, n)
-    const auto = Math.min(INDICATOR_PANE_RATIO, MAX_PANES_FRACTION / n)
-    const ratios = insts.map(inst => {
-      const handle = this.handleOf.get(inst)
-      return (handle && this.paneRatios.get(handle)) ?? auto
-    })
-    const total = ratios.reduce((a, b) => a + b, 0)
-    const fit = Math.min(1, MAX_RESIZED_PANES_FRACTION / total)
-    const slots: StackSlot[] = []
-    let top = full.top
+    const order: { instance: IndicatorInstance | null; key: IndicatorHandle | 'main' }[] =
+      []
     let indicator = 0
     for (let i = 0; i <= n; i++) {
-      const height =
-        i === mainAt
-          ? full.height * (1 - total * fit)
-          : full.height * ratios[indicator]! * fit
-      const rect = { left: full.left, top, width: full.width, height }
-      top += height
-      if (i === mainAt) slots.push({ instance: null, rect })
-      else slots.push({ instance: insts[indicator++]!, rect })
+      if (i === mainAt) order.push({ instance: null, key: 'main' })
+      else {
+        const instance = insts[indicator++]!
+        order.push({ instance, key: this.handleOf.get(instance)! })
+      }
     }
+
+    const heights = new Array<number>(order.length).fill(0)
+    const maxAt = order.findIndex(slot => slot.key === this.maximizedPane)
+    if (this.maximizedPane && maxAt !== -1) heights[maxAt] = full.height
+    else {
+      const collapsed = order.map(slot => this.isCollapsed(slot.key))
+      const collapsedCount = collapsed.filter(Boolean).length
+      let bar = MIN_PANE_HEIGHT
+      if (collapsedCount > 0 && collapsedCount * bar > full.height) {
+        bar = full.height / collapsedCount
+      }
+      const remaining = Math.max(0, full.height - collapsedCount * bar)
+      const flex = order.map((_, i) => i).filter(i => !collapsed[i])
+      const mainFlex = flex.find(i => order[i]!.key === 'main')
+      const indFlex = flex.filter(i => order[i]!.key !== 'main')
+      if (mainFlex === undefined) {
+        const ratios = indFlex.map(i => this.indicatorRatio(order[i]!.instance!, n))
+        const total = ratios.reduce((a, b) => a + b, 0) || 1
+        let used = collapsedCount * bar
+        indFlex.forEach((i, k) => {
+          const height =
+            k === indFlex.length - 1
+              ? full.height - used
+              : (remaining * ratios[k]!) / total
+          heights[i] = height
+          used += height
+        })
+      } else {
+        const ratios = indFlex.map(i => this.indicatorRatio(order[i]!.instance!, n))
+        const total = ratios.reduce((a, b) => a + b, 0)
+        const fit =
+          total === 0 ? 1 : Math.min(1, MAX_RESIZED_PANES_FRACTION / total)
+        let wanted = ratios.map(r => full.height * r * fit)
+        const minMain = full.height * (1 - MAX_RESIZED_PANES_FRACTION)
+        const maxForIndicators = Math.max(
+          0,
+          remaining - Math.min(minMain, remaining),
+        )
+        const wantedSum = wanted.reduce((a, b) => a + b, 0)
+        if (wantedSum > maxForIndicators && wantedSum > 0) {
+          const scale = maxForIndicators / wantedSum
+          wanted = wanted.map(h => h * scale)
+        }
+        let used = collapsedCount * bar
+        indFlex.forEach((i, k) => {
+          heights[i] = wanted[k]!
+          used += wanted[k]!
+        })
+        heights[mainFlex] = full.height - used
+      }
+      collapsed.forEach((is, i) => {
+        if (is) heights[i] = bar
+      })
+    }
+
+    const slots: StackSlot[] = []
+    let top = full.top
+    order.forEach((slot, i) => {
+      const height = heights[i]!
+      slots.push({
+        instance: slot.instance,
+        rect: { left: full.left, top, width: full.width, height },
+      })
+      top += height
+    })
     return slots
   }
 
   /** Stack index of the pane whose top edge is at `point`, or -1. */
   private dividerAt(point: { x: number; y: number }, touch: boolean): number {
+    if (this.maximizedPane) return -1
     if (point.x < 0 || point.x > this.layers.getSize().width) return -1
     const slop = touch ? DIVIDER_SLOP_TOUCH : DIVIDER_SLOP
     const slots = this.layoutSlots()
@@ -975,10 +1145,11 @@ export class Chart {
     const slots = this.layoutSlots()
     for (const entry of slots) {
       if (!entry.instance) continue
-      this.paneRatios.set(
-        this.handleOf.get(entry.instance)!,
-        entry.rect.height / full.height,
-      )
+      const handle = this.handleOf.get(entry.instance)
+      // Keep a collapsed pane's height for when it expands. The pane being
+      // dragged is uncollapsed on move and then stores the new height.
+      if (!handle || this.collapsedPanes.has(handle)) continue
+      this.paneRatios.set(handle, entry.rect.height / full.height)
     }
     this.paneDrag = {
       slot,
@@ -1002,6 +1173,10 @@ export class Chart {
       slot.instance
         ? MIN_PANE_HEIGHT
         : full.height * (1 - MAX_RESIZED_PANES_FRACTION)
+    if (y !== drag.startY) {
+      this.uncollapseSlot(above)
+      this.uncollapseSlot(below)
+    }
     const span = drag.above + drag.below
     const minAbove = minHeight(above)
     const nextBelow = clamp(
@@ -1467,7 +1642,7 @@ export class Chart {
     ctx.beginPath()
 
     // Horizontal gridlines at the main pane's price ticks.
-    const ticks = this.visiblePriceTicks(main.height)
+    const ticks = main.height >= MIN_PANE_HEIGHT ? this.visiblePriceTicks(main.height) : []
     for (const price of ticks) {
       const y = snap(
         main.top + this.priceScale.priceToY(price, main.height),
@@ -1485,11 +1660,11 @@ export class Chart {
     }
     ctx.stroke()
 
-    // A divider along the top of every pane except the first.
+    // A divider along the top of every visible pane except the first.
     ctx.strokeStyle = theme.paneBorderColor ?? theme.axisBorderColor
     ctx.beginPath()
     for (const { rect } of this.layoutSlots()) {
-      if (rect.top <= plot.top) continue
+      if (rect.height <= 0 || rect.top <= plot.top) continue
       const y = snap(rect.top, dpr)
       ctx.moveTo(0, y)
       ctx.lineTo(plot.width, y)
@@ -1551,6 +1726,7 @@ export class Chart {
 
     // Pane indicators draw in their own sub-panes, each on its own scale.
     for (const { instance, rect: pane } of this.paneSlots()) {
+      if (pane.height <= 0) continue
       const rect = indicatorPlotRect(pane)
       ctx.save()
       ctx.beginPath()
@@ -1654,7 +1830,7 @@ export class Chart {
 
     // Indicator sub-pane price labels (fewer, on each pane's own scale).
     for (const { instance, rect: pane } of this.paneSlots()) {
-      if (!instance.visible) continue
+      if (!instance.visible || pane.height <= 0) continue
       const rect = indicatorPlotRect(pane)
       const scale = instance.scale!
       const paneTicks = scaleTicks(
@@ -1910,9 +2086,49 @@ export class Chart {
     return false
   }
 
-  private localPoint(e: PointerEvent): { x: number; y: number } {
+  private localPoint(e: { clientX: number; clientY: number }): {
+    x: number
+    y: number
+  } {
     const box = this.layers.root.getBoundingClientRect()
     return { x: e.clientX - box.left, y: e.clientY - box.top }
+  }
+
+  /**
+   * Double-click maximizes the pane under the pointer. Ctrl or ⌘ collapses it
+   * instead. A drawing that took the press stops the event before it arrives.
+   */
+  private onDblClick = (e: MouseEvent): void => {
+    if (e.defaultPrevented) return
+    const target = e.target
+    if (
+      target instanceof Element &&
+      target.closest('button, a, input, textarea, select')
+    ) {
+      return
+    }
+    const point = this.localPoint(e)
+    const plot = this.plotRect()
+    if (
+      point.x < plot.left ||
+      point.x > plot.left + plot.width ||
+      point.y < plot.top ||
+      point.y > plot.top + plot.height ||
+      this.dividerAt(point, false) !== -1
+    ) {
+      return
+    }
+    const slot = this.layoutSlots().find(
+      entry =>
+        entry.rect.height > 0 &&
+        point.y >= entry.rect.top &&
+        point.y < entry.rect.top + entry.rect.height,
+    )
+    if (!slot) return
+    const handle = slot.instance ? this.handleOf.get(slot.instance) : undefined
+    if (slot.instance && !handle) return
+    if (e.metaKey || e.ctrlKey) this.togglePaneCollapsed(handle)
+    else this.togglePaneMaximized(handle)
   }
 
   /** Bar time and (magnet-aware) main-pane price under a pointer, for primitives. */
@@ -2161,6 +2377,7 @@ export class Chart {
     root.removeEventListener('pointerup', this.onPointerUp)
     root.removeEventListener('pointercancel', this.onPointerUp)
     root.removeEventListener('keydown', this.onKeyDown)
+    root.removeEventListener('dblclick', this.onDblClick)
     root.removeEventListener('focus', this.onFocus)
     root.removeEventListener('blur', this.onBlur)
     this.latestButton.removeEventListener('click', this.jumpToLatest)

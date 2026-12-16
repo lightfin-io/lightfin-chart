@@ -327,6 +327,12 @@ export const ICONS = {
   </svg>`,
   movePaneUp: chartIcon('<path d="M9 14V4m-4 4 4-4 4 4"/>'),
   movePaneDown: chartIcon('<path d="M9 4v10m-4-4 4 4 4-4"/>'),
+  maximizePane: chartIcon('<rect x="3.5" y="3.5" width="11" height="11" rx="1.5"/>'),
+  restorePane: chartIcon(
+    '<path d="M7 3.5h7.5V9"/><path d="M3.5 7h7.5v7.5h-7.5z"/>',
+  ),
+  collapsePane: chartIcon('<path d="M4 13.5h10M6.2 8.2 9 11l2.8-2.8"/>'),
+  expandPane: chartIcon('<path d="M4 13.5h10M6.2 11 9 8.2 11.8 11"/>'),
   search: `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <circle cx="7.75" cy="7.75" r="4.75"/>
     <path d="M11.5 11.5l3.5 3.5"/>

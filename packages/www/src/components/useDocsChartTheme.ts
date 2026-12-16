@@ -12,7 +12,7 @@ const LIGHT_CHART_THEME: ChartTheme = {
   crosshairColor: '#9aa4ad',
   strongTextColor: '#131722',
   buttonHoverBg: 'rgba(92, 107, 116, 0.16)',
-  hudHoverBg: 'rgba(255, 255, 255, 0.7)',
+  surfaceBg: '#f0f3fa',
   panelBg: '#ebebeb',
   panelTextColor: '#131722',
   panelMutedTextColor: '#5c6b74',
@@ -21,7 +21,6 @@ const LIGHT_CHART_THEME: ChartTheme = {
   panelInputBg: '#ffffff',
   scrollbarThumbColor: '#8f8f8f',
   scrollbarTrackColor: '#dedede',
-  eventTagBg: '#ffffff',
   colorScheme: 'light',
 }
 

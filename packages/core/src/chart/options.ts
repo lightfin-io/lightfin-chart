@@ -43,8 +43,12 @@ export interface ChartTheme {
   strongTextColor: string
   /** Fill for a hovered toolbar button, and for the open chart-type button. */
   buttonHoverBg: string
-  /** Fill for a hovered or focused HUD row, and for the HUD action buttons. */
-  hudHoverBg: string
+  /**
+   * Fill for UI drawn over the plot: event-tag badges, hovered indicator rows,
+   * and the pane buttons. Near-black on a dark chart and a light fill on a
+   * light chart, so it stays readable over candles and volume.
+   */
+  surfaceBg: string
   /** Fill for menus, dialogs, and the floating drawing toolbar. */
   panelBg: string
   /** Primary text on menus, dialogs, and the drawing toolbar. */
@@ -61,12 +65,6 @@ export interface ChartTheme {
   scrollbarThumbColor: string
   /** Scrollbar track. */
   scrollbarTrackColor: string
-  /**
-   * Fill inside event-tag badges. The stroke and the symbol use the event's
-   * accent color. Use a near-black on a dark chart, and a light fill on a
-   * light chart, so the letter stays readable over the volume bars.
-   */
-  eventTagBg: string
   /**
    * `dark` or `light`. Sets `color-scheme` for native controls such as range
    * sliders and checkboxes.
@@ -252,7 +250,7 @@ export const DEFAULT_THEME: ChartTheme = {
   ],
   strongTextColor: '#d1d4dc',
   buttonHoverBg: 'rgba(157, 178, 189, 0.16)',
-  hudHoverBg: 'rgba(19, 23, 34, 0.7)',
+  surfaceBg: '#0a0c12',
   panelBg: '#222631',
   panelTextColor: '#d1d4dc',
   panelMutedTextColor: '#9db2bd',
@@ -261,7 +259,6 @@ export const DEFAULT_THEME: ChartTheme = {
   panelInputBg: '#131722',
   scrollbarThumbColor: '#676a72',
   scrollbarTrackColor: '#2e323c',
-  eventTagBg: '#0a0c12',
   colorScheme: 'dark',
 }
 

@@ -12,7 +12,7 @@ test('the pane toolbar appears across the pane and stays at the right edge', asy
   const { origin, main, panes } = await layout(page)
   const pane = panes[0]!
   const header = page.locator('.lf-hud-pane').first()
-  const toolbar = header.locator('.lf-hud-actions')
+  const toolbar = header.locator('.lf-hud-pane-actions')
   const values = header.locator('.lf-hud-values')
   const x = origin.x + pane.width / 2
   const y = origin.y + pane.top
@@ -51,6 +51,14 @@ test('tabbing directly to a pane button reveals its toolbar', async ({
   await page.keyboard.press('Tab')
   await expect(
     page.getByRole('button', { name: 'Move pane down chart' }),
+  ).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('button', { name: 'Collapse pane chart' }),
+  ).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('button', { name: 'Maximize pane chart' }),
   ).toBeFocused()
   await page.keyboard.press('Tab')
   const hide = pane.getByRole('button', { name: /^Hide RSI/ })
@@ -137,19 +145,11 @@ test('pane toolbars move a pane up or down, including the chart pane', async ({
   expect(resized.main.height).toBeCloseTo(dropped.main.height + 40, 0)
   expect(resized.panes[1]!.height).toBeCloseTo(dropped.panes[1]!.height, 0)
 
-  await page.mouse.move(
-    x,
-    resized.origin.y + resized.panes[0]!.top + resized.panes[0]!.height / 2,
-  )
+  await page.mouse.move(x, resized.origin.y + resized.panes[0]!.top + 12)
   await page.getByRole('button', { name: /^Remove MACD/ }).click()
   await expect(moveDown).toHaveCount(1)
   const remaining = await layout(page)
-  await page.mouse.move(
-    x,
-    remaining.origin.y +
-      remaining.panes[0]!.top +
-      remaining.panes[0]!.height / 2,
-  )
+  await page.mouse.move(x, remaining.origin.y + remaining.panes[0]!.top + 12)
   await page.getByRole('button', { name: /^Remove RSI/ }).click()
   await expect(moveUp).toHaveCount(0)
   await expect(moveDown).toHaveCount(0)
@@ -207,6 +207,88 @@ test('a sub-pane stops shrinking at its minimum height', async ({ page }) => {
 
   const after = await layout(page)
   expect(after.panes[1]!.height).toBeCloseTo(32, 0)
+})
+
+test('indicator rows use the surface color while hovered', async ({ page }) => {
+  const surface = 'rgb(10, 12, 18)'
+  const border = 'rgb(42, 46, 57)'
+  const legend = page.locator('.lf-hud-legend .lf-hud-ind').first()
+  const pane = page.locator('.lf-hud-pane .lf-hud-ind').first()
+  await expect(legend).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await expect(legend).toHaveCSS('border-color', 'rgba(0, 0, 0, 0)')
+  await legend.hover()
+  await expect(legend).toHaveCSS('background-color', surface)
+  await expect(legend).toHaveCSS('border-color', border)
+  await expect(legend.getByRole('button', { name: /^Settings / })).toBeVisible()
+
+  await expect(pane).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await pane.hover()
+  await expect(pane).toHaveCSS('background-color', surface)
+  await expect(pane).toHaveCSS('border-color', border)
+  await expect(pane.getByRole('button', { name: /^Settings RSI/ })).toBeVisible()
+})
+
+test('double-click maximizes a pane and modifier+double-click collapses it', async ({
+  page,
+}) => {
+  const before = await layout(page)
+  const plot =
+    before.main.height + before.panes.reduce((sum, pane) => sum + pane.height, 0)
+  const x = before.origin.x + before.main.width / 2
+  const rsiY = before.origin.y + before.panes[0]!.top + before.panes[0]!.height / 2
+
+  await page.mouse.dblclick(x, rsiY)
+  const maximized = await layout(page)
+  expect(maximized.panes[0]!.height).toBeCloseTo(plot, 0)
+  expect(maximized.main.height).toBeCloseTo(0, 0)
+  expect(maximized.panes[1]!.height).toBeCloseTo(0, 0)
+
+  await page.mouse.dblclick(x, before.origin.y + plot / 2)
+  const restored = await layout(page)
+  expect(restored.main.height).toBeCloseTo(before.main.height, 0)
+  expect(restored.panes[0]!.height).toBeCloseTo(before.panes[0]!.height, 0)
+  expect(restored.panes[1]!.height).toBeCloseTo(before.panes[1]!.height, 0)
+
+  await page.locator('.lf-chart').dblclick({
+    position: {
+      x: before.main.width / 2,
+      y: before.panes[0]!.top + before.panes[0]!.height / 2,
+    },
+    modifiers: ['ControlOrMeta'],
+  })
+  const collapsed = await layout(page)
+  expect(collapsed.panes[0]!.height).toBeCloseTo(32, 0)
+  expect(collapsed.main.height).toBeGreaterThan(before.main.height)
+  expect(collapsed.panes[1]!.height).toBeCloseTo(before.panes[1]!.height, 0)
+
+  await page.mouse.move(x, collapsed.origin.y + collapsed.panes[0]!.top + 12)
+  await page.getByRole('button', { name: /^Expand pane RSI/ }).click()
+  const expanded = await layout(page)
+  expect(expanded.panes[0]!.height).toBeCloseTo(before.panes[0]!.height, 0)
+})
+
+test('the maximize button fills the plot and restores it', async ({ page }) => {
+  const before = await layout(page)
+  const plot =
+    before.main.height + before.panes.reduce((sum, pane) => sum + pane.height, 0)
+  const x = before.origin.x + before.main.width / 2
+  await page.mouse.move(
+    x,
+    before.origin.y + before.panes[1]!.top + before.panes[1]!.height / 2,
+  )
+  const maximize = page.getByRole('button', { name: /^Maximize pane MACD/ })
+  await maximize.click()
+  const maximized = await layout(page)
+  expect(maximized.panes[1]!.height).toBeCloseTo(plot, 0)
+  expect(maximized.main.height).toBeCloseTo(0, 0)
+  await expect(
+    page.getByRole('button', { name: /^Restore pane MACD/ }),
+  ).toBeFocused()
+
+  await page.getByRole('button', { name: /^Restore pane MACD/ }).click()
+  const restored = await layout(page)
+  expect(restored.panes[1]!.height).toBeCloseTo(before.panes[1]!.height, 0)
+  expect(restored.main.height).toBeCloseTo(before.main.height, 0)
 })
 
 test('dragging a divider does not pan the chart', async ({ page }) => {

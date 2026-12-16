@@ -14,7 +14,7 @@
   --lf-fontFamily: var(--lf-theme-fontFamily);
   --lf-strongTextColor: var(--lf-theme-strongTextColor);
   --lf-buttonHoverBg: var(--lf-theme-buttonHoverBg);
-  --lf-hudHoverBg: var(--lf-theme-hudHoverBg);
+  --lf-surfaceBg: var(--lf-theme-surfaceBg);
   --lf-panelBg: var(--lf-theme-panelBg);
   --lf-panelTextColor: var(--lf-theme-panelTextColor);
   --lf-panelMutedTextColor: var(--lf-theme-panelMutedTextColor);
@@ -217,29 +217,34 @@
 .lf-hud-value:where([data-down]) { color: var(--lf-downColor); }
 .lf-hud-ind {
   width: max-content; height: 24px; margin-left: -4px; padding: 0 4px; border-radius: 4px;
-  pointer-events: auto;
+  box-sizing: border-box; border: 1px solid transparent; pointer-events: auto;
 }
-.lf-hud-legend .lf-hud-ind:is(:hover, :focus-within) { background: var(--lf-hudHoverBg); }
-.lf-hud-pane .lf-hud-ind { margin-left: 4px; pointer-events: none; }
+.lf-hud-ind:is(:hover, :focus-within) {
+  background: var(--lf-surfaceBg); border-color: var(--lf-axisBorderColor);
+}
+.lf-hud-pane .lf-hud-ind { margin-left: 4px; }
 .lf-hud-ind[data-hidden] .lf-hud-label, .lf-hud-ind[data-hidden] .lf-hud-values { opacity: 0.45; }
 .lf-hud-values { display: inline-flex; gap: 6px; }
 .lf-hud-values > span { color: var(--lf-hud-plot-color); }
-.lf-hud-actions { display: inline-flex; gap: 2px; opacity: 0; }
-.lf-hud-pane .lf-hud-actions,
-.lf-hud-main > .lf-hud-actions {
-  position: absolute; top: 2px; right: 8px;
-  background: var(--lf-hudHoverBg); border-radius: 4px;
+.lf-hud-actions,
+.lf-hud-pane-actions { display: inline-flex; gap: 2px; opacity: 0; }
+.lf-hud-pane-actions {
+  position: absolute; top: 2px; right: 8px; z-index: 1;
+  background: var(--lf-surfaceBg); border: 1px solid var(--lf-axisBorderColor); border-radius: 4px;
+  pointer-events: none;
 }
-.lf-hud-legend .lf-hud-ind:hover .lf-hud-actions,
-.lf-hud-main:hover > .lf-hud-actions,
-.lf-hud-pane:hover .lf-hud-actions,
-.lf-hud-actions:focus-within { opacity: 1; pointer-events: auto; }
+.lf-hud-ind:is(:hover, :focus-within) .lf-hud-actions,
+.lf-hud-pane:hover > .lf-hud-pane-actions,
+.lf-hud-main:hover > .lf-hud-pane-actions,
+.lf-hud-pane-actions:focus-within { opacity: 1; pointer-events: auto; }
 @media (hover: none) {
   .lf-hud-pane .lf-hud-actions,
-  .lf-hud-main > .lf-hud-actions { opacity: 1; pointer-events: auto; }
+  .lf-hud-pane-actions { opacity: 1; pointer-events: auto; }
 }
-.lf-hud-actions .lf-btn { padding: 3px; }
-.lf-hud-actions .lf-btn svg { width: 16px; height: 16px; }
+.lf-hud-actions .lf-btn,
+.lf-hud-pane-actions .lf-btn { padding: 3px; }
+.lf-hud-actions .lf-btn svg,
+.lf-hud-pane-actions .lf-btn svg { width: 16px; height: 16px; }
 
 .lf-backdrop {
   position: absolute; inset: 0; z-index: 30; display: flex;

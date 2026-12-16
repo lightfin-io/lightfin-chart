@@ -9,6 +9,7 @@ interface IndicatorRow {
   element: HTMLElement
   values: HTMLSpanElement[]
   actions: HTMLButtonElement[]
+  paneActions: HTMLButtonElement[]
 }
 
 export interface HudContext {
@@ -24,9 +25,10 @@ export interface HudContext {
  * Top-left legend: instrument line + OHLCV for the hovered bar (the
  * last bar when not hovering), then one row per indicator with its values and
  * show/hide, settings, and remove controls. Price/volume overlays list under
- * the legend; pane indicators get their row at the top of their own pane.
- * The price pane and each indicator pane show move controls when that pane
- * has a neighbour above or below it. The legend rides on the price pane.
+ * the legend; pane indicators get their row at the top of their own pane,
+ * with the same hover fill and controls. The price pane and each indicator
+ * pane show move, collapse, and maximize controls on the right when another
+ * pane is in the stack. The legend rides on the price pane.
  *
  * DOM structure is rebuilt only when indicators/layout/instrument change;
  * hover and live ticks just rewrite text, coalesced to one update per frame.
@@ -36,7 +38,7 @@ export class Hud {
   private readonly ctx: HudContext
   private readonly legend = el('div', 'lf-hud lf-hud-legend')
   private readonly mainPane = el('div', 'lf-hud lf-hud-main')
-  private readonly mainActions = el('span', 'lf-hud-actions')
+  private readonly mainActions = el('span', 'lf-hud-pane-actions')
   private mainButtons: HTMLButtonElement[] = []
   private rows: IndicatorRow[] = []
   private readonly title = el('span', 'lf-hud-title')
@@ -138,19 +140,19 @@ export class Hud {
 
     // Rows are recreated, so carry focus over to the same control.
     const active = document.activeElement
-    let refocus: { handle: IndicatorHandle; action: number } | null = null
+    let refocus: { handle: IndicatorHandle; action: string } | null = null
     let refocusMain: string | null = null
-    if (
-      active instanceof HTMLButtonElement &&
-      this.mainButtons.includes(active)
-    ) {
-      refocusMain = active.title
+    if (active instanceof HTMLButtonElement) {
+      if (this.mainButtons.includes(active)) {
+        refocusMain = active.dataset.action ?? null
+      }
+      for (const row of this.rows) {
+        if (row.actions.includes(active) || row.paneActions.includes(active)) {
+          refocus = { handle: row.handle, action: active.dataset.action ?? '' }
+        }
+      }
     }
-    for (const row of this.rows) {
-      const action = row.actions.findIndex(button => button === active)
-      if (action !== -1) refocus = { handle: row.handle, action }
-      row.element.remove()
-    }
+    for (const row of this.rows) row.element.remove()
     this.rows = []
 
     const layout = this.chart.paneLayout()
@@ -184,13 +186,14 @@ export class Hud {
 
     if (refocus) {
       const row = this.rows.find(r => r.handle === refocus.handle)
-      const target = row?.actions[refocus.action] ?? row?.actions[0]
+      const target = [...(row?.actions ?? []), ...(row?.paneActions ?? [])].find(
+        button => button.dataset.action === refocus.action,
+      )
       target?.focus()
     } else if (refocusMain) {
-      const match = this.mainButtons.find(
-        button => button.title === refocusMain,
-      )
-      ;(match ?? this.mainButtons[0])?.focus()
+      this.mainButtons
+        .find(button => button.dataset.action === refocusMain)
+        ?.focus()
     }
   }
 
@@ -202,23 +205,28 @@ export class Hud {
     this.mainPane.style.top = `${rect.top}px`
     this.mainPane.style.width = `${rect.width}px`
     this.mainPane.style.height = `${rect.height}px`
+    this.mainPane.hidden = rect.height <= 0
     const index = stack.findIndex(slot => slot.handle === null)
     const buttons: HTMLButtonElement[] = []
     if (stack.length > 1 && index > 0) {
       buttons.push(
-        button({ icon: 'movePaneUp', title: 'Move pane up' }, () =>
-          this.chart.movePaneUp(),
+        paneButton(
+          { icon: 'movePaneUp', action: 'up', label: 'Move pane up' },
+          () => this.chart.movePaneUp(),
+          'chart',
         ),
       )
     }
     if (stack.length > 1 && index >= 0 && index < stack.length - 1) {
       buttons.push(
-        button({ icon: 'movePaneDown', title: 'Move pane down' }, () =>
-          this.chart.movePaneDown(),
+        paneButton(
+          { icon: 'movePaneDown', action: 'down', label: 'Move pane down' },
+          () => this.chart.movePaneDown(),
+          'chart',
         ),
       )
     }
-    for (const b of buttons) b.setAttribute('aria-label', `${b.title} chart`)
+    if (stack.length > 1) buttons.push(...this.paneSizeButtons(undefined, 'chart'))
     this.mainButtons = buttons
     this.mainActions.replaceChildren(...buttons)
     this.mainActions.hidden = buttons.length === 0
@@ -241,50 +249,103 @@ export class Hud {
     // swallow these buttons' clicks.
     actions.addEventListener('pointerdown', e => e.stopPropagation())
     const buttons = [
-      button(
+      paneButton(
         {
           icon: handle.visible ? 'eye' : 'eyeOff',
-          title: handle.visible ? 'Hide' : 'Show',
+          action: 'hide',
+          label: handle.visible ? 'Hide' : 'Show',
         },
         () => handle.setVisible(!handle.visible),
+        title,
       ),
-      button({ icon: 'settings', title: 'Settings' }, () =>
-        openIndicatorSettings(this.ctx.host, handle),
+      paneButton(
+        { icon: 'settings', action: 'settings', label: 'Settings' },
+        () => openIndicatorSettings(this.ctx.host, handle),
+        title,
       ),
-      button({ icon: 'close', title: 'Remove' }, () => handle.remove()),
+      paneButton(
+        { icon: 'close', action: 'remove', label: 'Remove' },
+        () => handle.remove(),
+        title,
+      ),
     ]
-    if (move?.up) {
-      buttons.push(
-        button({ icon: 'movePaneUp', title: 'Move pane up' }, () =>
-          this.chart.movePaneUp(handle),
-        ),
-      )
-    }
-    if (move?.down) {
-      buttons.push(
-        button({ icon: 'movePaneDown', title: 'Move pane down' }, () =>
-          this.chart.movePaneDown(handle),
-        ),
-      )
-    }
-    for (const b of buttons) {
-      b.setAttribute('aria-label', `${b.title} ${title}`)
-    }
     actions.append(...buttons)
     row.append(label, values, actions)
 
+    const paneActions: HTMLButtonElement[] = []
     let element = row
     if (rect) {
+      if (move?.up) {
+        paneActions.push(
+          paneButton(
+            { icon: 'movePaneUp', action: 'up', label: 'Move pane up' },
+            () => this.chart.movePaneUp(handle),
+            title,
+          ),
+        )
+      }
+      if (move?.down) {
+        paneActions.push(
+          paneButton(
+            { icon: 'movePaneDown', action: 'down', label: 'Move pane down' },
+            () => this.chart.movePaneDown(handle),
+            title,
+          ),
+        )
+      }
+      paneActions.push(...this.paneSizeButtons(handle, title))
+      const paneBar = el('span', 'lf-hud-pane-actions')
+      paneBar.addEventListener('pointerdown', e => e.stopPropagation())
+      paneBar.append(...paneActions)
       element = el('div', 'lf-hud lf-hud-pane')
       element.style.top = `${rect.top}px`
       element.style.width = `${rect.width}px`
       element.style.height = `${rect.height}px`
+      element.hidden = rect.height <= 0
       element.setAttribute('role', 'group')
       element.setAttribute('aria-label', `${title} pane`)
-      element.append(row)
+      element.append(row, paneBar)
     }
-    this.rows.push({ handle, element, values: valueEls, actions: buttons })
+    this.rows.push({
+      handle,
+      element,
+      values: valueEls,
+      actions: buttons,
+      paneActions,
+    })
     return element
+  }
+
+  /** Collapse and maximize, reflecting the pane's current state. */
+  private paneSizeButtons(
+    indicator: IndicatorHandle | undefined,
+    subject: string,
+  ): HTMLButtonElement[] {
+    const collapsed = this.chart.isPaneCollapsed(indicator)
+    const maximized = this.chart.isPaneMaximized(indicator)
+    const mod = commandKeyLabel()
+    return [
+      paneButton(
+        {
+          icon: collapsed ? 'expandPane' : 'collapsePane',
+          action: 'collapse',
+          label: collapsed ? 'Expand pane' : 'Collapse pane',
+          hint: `${mod}+double-click`,
+        },
+        () => this.chart.togglePaneCollapsed(indicator),
+        subject,
+      ),
+      paneButton(
+        {
+          icon: maximized ? 'restorePane' : 'maximizePane',
+          action: 'maximize',
+          label: maximized ? 'Restore pane' : 'Maximize pane',
+          hint: 'double-click',
+        },
+        () => this.chart.togglePaneMaximized(indicator),
+        subject,
+      ),
+    ]
   }
 
   private update(): void {
@@ -347,4 +408,34 @@ export class Hud {
     this.mainPane.remove()
     for (const row of this.rows) row.element.remove()
   }
+}
+
+function paneButton(
+  opts: {
+    icon: NonNullable<Parameters<typeof button>[0]['icon']>
+    action: string
+    label: string
+    hint?: string
+  },
+  onClick: () => void,
+  subject: string,
+): HTMLButtonElement {
+  const b = button(
+    {
+      icon: opts.icon,
+      title: opts.hint ? `${opts.label} — ${opts.hint}` : opts.label,
+    },
+    onClick,
+  )
+  b.dataset.action = opts.action
+  b.setAttribute('aria-label', `${opts.label} ${subject}`)
+  return b
+}
+
+/** ⌘ on Apple platforms, Ctrl elsewhere. Both toggle collapse. */
+function commandKeyLabel(): string {
+  return typeof navigator !== 'undefined' &&
+    /Mac|iPhone|iPad/.test(navigator.userAgent)
+    ? '⌘'
+    : 'Ctrl'
 }

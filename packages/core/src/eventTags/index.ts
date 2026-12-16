@@ -47,8 +47,8 @@ export interface ChartEvent {
   symbol?: string
   /**
    * Accent for the stroke, the symbol, and the hover guide. Defaults to the
-   * theme's `lineColor`. The badge fill is the theme's `eventTagBg`. A
-   * selected tag inverts: accent fill, `eventTagBg` stroke, white symbol.
+   * theme's `lineColor`. The badge fill is the theme's `surfaceBg`. A
+   * selected tag inverts: accent fill, `surfaceBg` stroke, white symbol.
    */
   symbolColor?: string
   /**
@@ -245,7 +245,7 @@ export function addEventTags(
         view,
         layout(view.pane),
         font,
-        theme.eventTagBg,
+        theme.surfaceBg,
         selectedIndex,
       ),
     drawOverlay: (ctx, view) => {
